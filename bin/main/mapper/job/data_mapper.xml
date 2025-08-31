@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nmon.app.job.mapper.JobDataMapper">
+
+	<update id="resetJob">
+		update RJob set
+		job_state = 'CANCLE'
+		where
+		job_state in ('REQUEST','ACCEPT','PROCEEDING')
+		and
+		( 
+			date_format(jb_date, '%Y-%m-%d') != date_format(now(), '%Y-%m-%d')
+			or
+			date_add(jb_date, interval 2 hour) <![CDATA[ < ]]> now()
+		)
+	</update>
+
+    <select id="findRemainJobPc" resultType="JobPc">
+	    select b.* from
+	    (
+	    	select a.*, 
+	    		(a.job_allow_count-(select count(*) from RJob where job_type='NAVER_AUTO' and pc_no = a.pc_no and job_state in ('REQUEST', 'ACCEPT', 'PROCEEDING'))) remain_count
+	    	 from JobPc a
+	    	 where a.use_yn = 1
+	    	 and a.state_date > date_sub(now(), interval 1 minute)
+	    ) b where
+	    b.remain_count > 0
+    </select>
+    <select id="findTurnOffJobPc" resultType="JobPc">
+    	select a.* 
+    	 from JobPc a
+    	 where 
+         1=1
+         and (a.use_yn = 1 or a.keyword_use_yn = 1)
+    	 and a.state_date <![CDATA[ < ]]> date_sub(now(), interval 5 minute)
+    </select>
+    
+    <select id="findRemainJobPcKeyword" resultType="JobPc">
+	    select b.* from
+	    (
+	    	select a.*, 
+	    		(a.keyword_job_allow_count-(select count(*) from RJob where job_type='NAVER_KEYWORD' and pc_no = a.pc_no and job_state in ('REQUEST', 'ACCEPT', 'PROCEEDING'))) remain_count
+	    	 from JobPc a
+	    	 where a.keyword_use_yn = 1
+	    	 and a.state_date > date_sub(now(), interval 1 minute)
+	    ) b where
+	    b.remain_count > 0
+    </select>
+    
+    <select id="findKeywordSearchResultUpdateTarget" resultType="KeywordSearchResult">
+    	select * from KeywordSearchResult
+    	where
+    	date_add(last_update, interval 23 hour) <![CDATA[ < ]]> now()
+    </select>
+    <select id="findKeywordSearchResult" resultType="KeywordSearchResult">
+    	select * from KeywordSearchResult
+    	where
+    	keyword_name = #{keyword}
+    </select>
+    
+    <select id="countExeRJob" parameterType="map" resultType="int">
+    	select count(*) from RJob where ni_idx=#{ni_idx} and job_state in ('REQUEST', 'ACCEPT', 'PROCEEDING')
+    </select>
+    <select id="countExeRJobKeyword" parameterType="map" resultType="int">
+    	select count(*) from RJob where keyword=#{keyword} and job_state in ('REQUEST', 'ACCEPT', 'PROCEEDING')
+    </select>
+    
+    
+    <select id="selectJobPcs" parameterType="map" resultType="JobPc">
+		    SELECT a.pc_no,
+		    a.job_allow_count,
+		    a.macaddress,
+		    a.pc_ip,
+		    a.pc_name,
+		    a.program_version,
+		    a.state_date,
+		    a.systeminfo,
+		    a.use_yn,
+		    a.keyword_job_allow_count,
+		    a.keyword_use_yn,
+		    (
+    			case
+    				when a.state_date > date_sub(now(), interval 1 minute)
+    				then 1
+    				else 0
+    			end
+    		) 
+		    active
+		FROM JobPc a
+		order by a.pc_no desc
+		limit #{paging.offset}, #{paging.recordsPerPage}
+    </select>
+    <select id="countJobPcs" parameterType="map" resultType="int">
+    	select count(*) from JobPc
+    </select>
+    
+    <!-- 
+    <select id="getPcState" parameterType="map" resultType="map">
+    	SELECT 
+		concat(#{day}, ' ', a.start_std_hhmmss) category
+		,( select count(*) from RJob where pc_no=#{pc_no} and jb_date between str_to_date(concat(#{day}, ' ', a.start_std_hhmmss), '%Y-%m-%d %H:%i:%s') and str_to_date(concat(#{day}, ' ', a.end_std_hhmmss), '%Y-%m-%d %H:%i:%s') ) job_cnt
+		,( select avg(memory_usage_percent) from PcState where pc_no=#{pc_no} and reg_date between str_to_date(concat(#{day}, ' ', a.start_std_hhmmss), '%Y-%m-%d %H:%i:%s') and str_to_date(concat(#{day}, ' ', a.end_std_hhmmss), '%Y-%m-%d %H:%i:%s') ) memory_usage_percent
+        ,( select avg(system_cpu_load_percent) from PcState where pc_no=#{pc_no} and reg_date between str_to_date(concat(#{day}, ' ', a.start_std_hhmmss), '%Y-%m-%d %H:%i:%s') and str_to_date(concat(#{day}, ' ', a.end_std_hhmmss), '%Y-%m-%d %H:%i:%s') ) system_cpu_load_percent        
+		 FROM PcStateStd a
+		order by a.start_std_hhmmss asc
+    </select>
+    <select id="getPcState" parameterType="map" resultType="map">
+    	SELECT 
+		concat(#{day}, ' ', a.start_std_hhmmss) category
+		,( select count(*) from RJob where pc_no=#{pc_no} and jb_date between str_to_date(concat(#{day}, ' ', a.start_std_hhmmss), '%Y-%m-%d %H:%i:%s') and str_to_date(concat(#{day}, ' ', a.end_std_hhmmss), '%Y-%m-%d %H:%i:%s') ) job_cnt
+		,ifnull(b.memory_usage_percent,0) memory_usage_percent
+		,ifnull(b.system_cpu_load_percent,0) system_cpu_load_percent
+		 FROM PcStateStd a
+		left join PcState b on b.pc_no=#{pc_no} and b.reg_date between str_to_date(concat(#{day}, ' ', a.start_std_hhmmss), '%Y-%m-%d %H:%i:%s') and str_to_date(concat(#{day}, ' ', a.end_std_hhmmss), '%Y-%m-%d %H:%i:%s')
+		order by a.start_std_hhmmss asc
+    </select>
+     -->
+    <select id="getPcState" parameterType="map" resultType="map">
+    	SELECT 
+		concat(#{day}, ' ', a.start_std_hhmmss) category
+		,( select count(*) from RJob where pc_no=#{pc_no} and b.reg_date between jb_date and jb_end_date ) job_cnt
+		,ifnull(b.memory_usage_percent,0) memory_usage_percent
+		,ifnull(b.system_cpu_load_percent,0) system_cpu_load_percent
+		 FROM PcStateStd a
+		left join PcState b on b.pc_no=#{pc_no} and b.reg_date between str_to_date(concat(#{day}, ' ', a.start_std_hhmmss), '%Y-%m-%d %H:%i:%s') and str_to_date(concat(#{day}, ' ', a.end_std_hhmmss), '%Y-%m-%d %H:%i:%s')
+		order by a.start_std_hhmmss asc
+    </select>
+    
+    
+    <sql id="where_KeywordSearchResult">
+		where
+		1=1
+		<if test="keywrod != ''">
+			and a.keyword_name like concat('%',#{keyword},'%')
+		</if>
+	</sql>
+	
+	<select id="countKeywordSearchResult" parameterType="map" resultType="int">
+		SELECT
+		count(*) cnt
+		FROM KeywordSearchResult a
+		<include refid="where_KeywordSearchResult"></include>
+	</select>
+	<select id="listKeywordSearchResult" parameterType="map" resultType="KeywordSearchResult">
+		SELECT
+		a.*,
+		( select count(*) from SeoResultDetail where ksr_idx != null and ksr_idx = a.ksr_idx and seo_state = 'COMPLETE' ) success_cnt,
+		( select count(*) from SeoResultDetail where ksr_idx != null and ksr_idx = a.ksr_idx and seo_state = 'FAIL' ) fail_cnt
+		FROM KeywordSearchResult a
+		<include refid="where_KeywordSearchResult"></include>
+		order by a.ksr_idx desc
+		limit #{paging.offset}, #{paging.recordsPerPage}
+		
+		
+		 
+	</select>
+	
+	<update id="changePassword" parameterType="map">
+		update Member
+		set member_password = #{password}
+	</update>
+    
+    <update id="resetJobResult">
+		update dbnmon.WebJobResult a
+    	set 
+    	a.seo_success_count = ( select count(*) from dbnmon_job.SeoResultDetail where ni_idx=a.ni_idx and job_date = a.job_date and seo_state = 'COMPLETE' )
+    	, a.gong_success_count = ( select count(*) from dbnmon_job.NbNewPost where ni_idx=a.ni_idx and gong_complete_date_ymd = a.job_date and gong_state = 'COMPLETE' )
+    	, a.daet_success_count = ( select count(*) from dbnmon_job.NbNewPost where ni_idx=a.ni_idx and daet_complete_date_ymd = a.job_date and daet_state = 'COMPLETE' )
+    	where
+    	a.jr_idx = #{jr_idx}
+    </update>
+    
+</mapper>

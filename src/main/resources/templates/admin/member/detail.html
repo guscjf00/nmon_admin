@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/popup">
+<head>
+
+<title>기본설정</title>
+
+</head>
+<body>
+<th:block layout:fragment="page-name">네이버 설정</th:block>
+
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">설정 페이지</h1>
+		<p class="mb-4">네이버 설정을 하는 곳
+			서이추 키워드, 서이추 메시지, 댓글 메시지 미입력 시 동작이 안될 수 있습니다.
+		</p>
+		
+		<!-- Content Row -->
+		<div class="row">
+
+			<!-- First Column -->
+			<div class="col-lg-12">
+
+				<!-- Custom Text Color Utilities -->
+				<div class="card shadow mb-4">
+					<div class="card-header py-3">
+						<h6 class="m-0 font-weight-bold text-primary">네이버 설정</h6>
+					</div>
+					<div class="card-body">
+						<form class="user" method="POST" th:action="@{/admin/member/save_info}">
+							<input type="hidden" name="ni_idx" th:value="${data.ni_idx}" />
+							<input type="hidden" name="params" th:value="${params}" />
+							<input type="hidden" name="page" th:value="${page}" />
+							<input type="hidden" name="seo_enable_yn" th:if="${data.seo_enable_yn}" value="1"/>
+							<input type="hidden" name="seo_enable_yn" th:unless="${data.seo_enable_yn}" value="0" />
+							<input type="hidden" name="gong_enable_yn" th:if="${data.gong_enable_yn}" value="1"/>
+							<input type="hidden" name="gong_enable_yn" th:unless="${data.gong_enable_yn}" value="0" />
+							<input type="hidden" name="daet_enable_yn" th:if="${data.daet_enable_yn}" value="1"/>
+							<input type="hidden" name="daet_enable_yn" th:unless="${data.daet_enable_yn}" value="0" />
+							
+							
+							<div class="form-group">
+								<h4 class="small font-weight-bold text-primary">네이버 아이디</h4>
+								<h4 th:text="${data.naver_id}"></h4>
+							</div>
+							<hr>
+							
+							<th:block th:if="${data.seo_enable_yn}">
+								<div class="form-group">
+									<h4 class="small font-weight-bold text-primary">서이추 키워드 입력</h4>
+								</div>
+								
+								
+								<th:block th:each="keyword,index : ${data.webNaverKeywords}">
+									<div class="form-group row parent">
+										<div class="col-lg-2 col-sm-12">
+											<select class="form-control" name="group_no">
+												<option value="">이웃그룹 선택</option>
+												<th:block th:each="group,index : ${data.webNaverNbGroups}">
+													<option th:text="${group.group_name}" th:value="${group.group_no}" th:selected="${group.group_no == keyword.group_no}"></option>
+												</th:block>
+											</select>
+										</div>
+										<div class="col-lg-6 col-sm-12">
+											<input type="text" class="form-control form-control-user" name="keyword_name" th:value="${keyword.keyword_name}" placeholder="키워드를 입력해주세요"/>
+										</div>
+										<div class="col-lg-2 col-sm-12">
+											<select class="form-control" name="priority">
+												<option value="">우선순위</option>
+												<th:block th:each="num: ${#numbers.sequence(1,data.keyword_count)}">
+													<option th:value="${num}" th:text="${num}" th:selected="${num == keyword.priority}"></option>
+												</th:block>
+											</select>
+										</div>
+										<div class="col-lg-2 col-sm-12">
+											<input type="checkbox" class="use-check" checked="checked" /> 사용
+										</div>
+									</div>
+								</th:block>
+								
+								<th:block th:each="num: ${#numbers.sequence(1,(data.keyword_count-#lists.size(data.webNaverKeywords)))}"
+									th:if="${data.keyword_count-#lists.size(data.webNaverKeywords) > 0 }"
+								>
+									<div class="form-group row parent">
+										<div class="col-lg-2 col-sm-12">
+											<select class="form-control" name="group_no" disabled="disabled">
+												<option value="">이웃그룹 선택</option>
+												<th:block th:each="group,index : ${data.webNaverNbGroups}">
+													<option th:text="${group.group_name}" th:value="${group.group_no}"></option>
+												</th:block>
+											</select>
+										</div>
+										<div class="col-lg-6 col-sm-12">
+											<input type="text" class="form-control form-control-user" name="keyword_name" placeholder="키워드를 입력해주세요" disabled="disabled"/>
+										</div>
+										<div class="col-lg-2 col-sm-12">
+											<select class="form-control" name="priority" disabled="disabled">
+												<option value="">우선순위</option>
+												<th:block th:each="num: ${#numbers.sequence(1,data.keyword_count)}">
+													<option th:value="${num}" th:text="${num}"></option>
+												</th:block>
+											</select>
+										</div>
+										<div class="col-lg-2 col-sm-12">
+											<input type="checkbox" class="use-check" /> 사용
+										</div>
+									</div>
+								</th:block>
+								<hr>
+								<div class="form-group" style="text-align: right;">
+									<div class="col-sm-12">
+										<label><input type="checkbox" class="" name="group_excess_create_check" value="yes" th:checked="${data.group_excess_create_yn}"/> 이웃그룹 인원 초과 시 그룹 자동생성</label>
+									</div>
+								</div>
+							
+							
+								<div class="form-group">
+									<h4 class="small font-weight-bold text-primary">서이추 메시지 입력</h4>
+									<select class="form-control" id="seo_messages_select">
+										<option value="">서이추 메시지 선택</option>
+										<th:block th:each="sm,index : ${sm_list}">
+											<option th:text="${sm.messages}"></option>
+										</th:block>
+									</select>
+								</div>
+								<div class="form-group">
+									
+									<input type="radio" class="" id="seo_memo_random_yes" name="seo_memo_random" value="1" th:checked="${data.seo_memo_random}"/>
+									<label class="form-check-label" for="seo_memo_random_yes">랜덤 메시지</label>
+									<input type="radio" class="" id="seo_memo_random_no" name="seo_memo_random" value="0" th:checked="${!data.seo_memo_random}"/>
+									<label class="form-check-label" for="seo_memo_random_no">선택 메시지</label>
+								</div>
+								<div class="form-group">
+									<input type="text" class="form-control form-control-user"
+										name="seo_messages" th:value="${data.seo_messages}" placeholder="서이추메세지는 메인화면-서이추메모관리에서 설정 가능합니다.">
+								</div>
+								<hr>
+							</th:block>
+							
+							<th:block th:if="${data.daet_enable_yn}">
+								<div class="form-group">
+									<h4 class="small font-weight-bold text-primary">댓글 메시지 입력</h4>
+									<select class="form-control" id="daet_messages_select">
+										<option value="">댓글 메시지 선택</option>
+										<th:block th:each="dm,index : ${dm_list}">
+											<option th:text="${dm.messages}"></option>
+										</th:block>
+									</select>
+								</div>
+								<div class="form-group">
+									<input type="radio" class="" id="daet_memo_random_yes" name="daet_memo_random" value="1" th:checked="${data.daet_memo_random}"/>
+									<label class="form-check-label" for="daet_memo_random_yes">랜덤 메시지</label>
+									<input type="radio" class="" id="daet_memo_random_no" name="daet_memo_random" value="0" th:checked="${!data.daet_memo_random}"/>
+									<label class="form-check-label" for="daet_memo_random_no">선택 메시지</label>
+								</div>
+								<div class="form-group">
+									<input type="text" class="form-control form-control-user"
+										name="daet_messages" th:value="${data.daet_messages}" placeholder="덧글메세지는 메인화면-덧글메모관리에서 설정 가능합니다.">
+								</div>
+								<hr>
+							</th:block>
+							
+							<th:block th:if="${data.daet_enable_yn || data.gong_enable_yn}">
+								<div class="form-group">
+									<h4 class="small font-weight-bold text-primary">이웃그룹 설정(선택된 이웃 그룹에 대해서만 공감 및 댓글을 작성합니다)</h4>
+									<select class="form-control" name="new_post_group_no">
+										<option value="0">전체 이웃그룹</option>
+										<th:block th:each="group,index : ${data.webNaverNbGroups}">
+											<option th:text="${group.group_name}" th:value="${group.group_no}" th:selected="${group.group_no == data.new_post_group_no}"></option>
+										</th:block>
+									</select>
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold text-primary">이웃설정(선택된 값에 따라 해당 이웃에게만 공감 및 댓글을 작성합니다) </h4>
+									
+									<input type="radio" class="" id="new_post_nb_option_all" name="new_post_nb_option" value="all" th:checked="${data.new_post_nb_option == 'all'}"/>
+									<label class="form-check-label" for="new_post_nb_option_all">전체(서로이웃+이웃)</label>
+									<input type="radio" class="" id="new_post_nb_option_each_nb" name="new_post_nb_option" value="each_nb" th:checked="${data.new_post_nb_option == 'each_nb'}"/>
+									<label class="form-check-label" for="new_post_nb_option_each_nb">서로이웃만</label>
+									<input type="radio" class="" id="new_post_nb_option_nb" name="new_post_nb_option" value="nb" th:checked="${data.new_post_nb_option == 'nb'}"/>
+									<label class="form-check-label" for="new_post_nb_option_nb">이웃만</label>
+									
+								</div>
+							<hr>
+							</th:block>
+							
+							<button type="submit" class="btn btn-primary btn-user btn-block" id="btn-save">저장</button>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+		
+		
+	</div>
+
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		$(function() {
+			$(document).on("change","#seo_messages_select", function(){
+				var messages = $(this).find(":selected").text();
+				$("[name='seo_messages']").val(messages);
+			})
+			$(document).on("change","#daet_messages_select", function(){
+				var messages = $(this).find(":selected").text();
+				$("[name='daet_messages']").val(messages);
+			})
+			$(document).on("click",".use-check",function(){
+				var checked = $(this).is(":checked");
+				var parent = $(this).closest(".parent");
+				if(checked) {
+					parent.find(":input:not(.use-check)").prop("disabled", false);
+				} else {
+					parent.find(":input:not(.use-check)").prop("disabled", true);
+				}
+				
+			})
+			$(document).on("click","#btn-save",function(){
+				var emptyCheck = false;
+				$(".use-check").each(function(idx, value){
+					if($(this).is(":checked")) {
+						var grv = $("[name='group_no']:eq("+idx+")").val();
+						var knv = $("[name='keyword_name']:eq("+idx+")").val();
+						var pv = $("[name='priority']:eq("+idx+")").val();
+						
+						grv = $.trim(grv);
+						knv = $.trim(knv);
+						pv = $.trim(pv);
+						
+						console.log(grv+","+knv+","+pv);
+						
+						if(grv=="") {
+							emptyCheck = true;
+							return false;
+						}
+						if(knv=="") {
+							emptyCheck = true;
+							return false;
+						}
+						if(pv=="") {
+							emptyCheck = true;
+							return false;
+						}
+					}
+					
+				})
+				
+				if(emptyCheck) {
+					alert("서이츠 키워드(그룹번호,메시지,우선순위)를 모두 입력해주세요");
+					return false;
+				}
+				
+				var seo_memo_random = $("[name='seo_memo_random']:checked").val();
+				if(seo_memo_random==0) {
+					var seo_messages = $("[name='seo_messages']").val();
+					seo_messages = $.trim(seo_messages);
+					if(seo_messages=="") {
+						alert("서이추 메시지를 입력해주세요");
+						return false;
+					}
+				}
+				var daet_memo_random = $("[name='daet_memo_random']:checked").val();
+				if(daet_memo_random==0) {
+					var daet_messages = $("[name='daet_messages']").val();
+					daet_messages = $.trim(daet_messages);
+					if(daet_messages=="") {
+						alert("댓글 메시지를 입력해주세요");
+						return false;
+					}
+				}
+				
+				
+			})
+		})
+	</script>
+</body>

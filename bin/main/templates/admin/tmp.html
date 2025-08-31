@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>임시임</title>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">임시임</h1>
+		<!-- Content Row -->
+		<div class="row">
+
+			<!-- First Column -->
+			<div class="col-lg-6">
+
+				<!-- Custom Text Color Utilities -->
+				<div class="card shadow mb-4">
+					<div class="card-header py-3">
+						<h6 class="m-0 font-weight-bold text-primary">기본설정</h6>
+					</div>
+					<div class="card-body">
+						<form class="user parent" method="GET" target="_blank" action="http://15960.nmon.kr/deposit_process">
+							<input type="hidden" name="callk" value="asjkdflkj234789uioskjdolfasdf" />
+							<div class="form-group">
+								<h4 class="small font-weight-bold">제목</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="tt" value="제목" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">안건드려도 됨(날짜->long 으로 변경한 값)</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="pt" value="1582866747915" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">닉네임</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="dn" value="" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">금액</h4>
+								<input type="number" class="form-control form-control-user" placeholder="" name="dp" value="" >
+							</div>
+							
+							
+							<button type="submit" class="btn btn-primary btn-user btn-block btn-id-fix">전송</button>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		
+	</script>
+</body>

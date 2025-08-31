@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>공지사항</title>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">공지사항</h1>
+		
+
+		<!-- Content Row -->
+		<div class="row">
+			<table class="table table-striped">
+				<colgroup>
+					<col width="10%" />
+					<col width="70%" />
+					<col width="*" />
+				</colgroup>
+				<thead>
+					<tr>
+						<th class="text-center">No</th>
+						<th>제목</th>
+						<th class="text-right">작성일</th>
+					</tr>
+				</thead>
+				<tbody>
+				<th:block th:each="data,index : ${list}">
+					<tr>
+						<td class="text-center" th:text="${data.board_no}">
+						</td>
+						<td>
+							<a th:href="@{/admin/notice/edit/}+${page}+'/'+${data.board_no}" th:text="${data.title}">공지사항</a>
+						</td>
+						<td class="text-right" th:text="${#dates.format(data.reg_date, 'yyyy-MM-dd')}"> </td>
+					</tr>
+				</th:block>
+				</tbody>
+			</table>
+			
+			<a th:href="@{/admin/notice/edit}" class="btn btn-primary btn-user btn-block">쓰기</a>
+		</div>
+		
+		
+		<th:block th:replace="inc/pagination_mybatis :: pagination (href='/admin/notice/list',paging=${paging}, params=${params})"></th:block>
+		
+	</div>
+
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		$(function(){
+			
+		})
+	</script>
+</body>

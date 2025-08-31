@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default2">
+<head>
+
+<title>엔몬</title>
+
+</head>
+<body>
+
+<body class="bg-gradient-primary">
+
+	<div class="container" layout:fragment="container">
+
+    <!-- Outer Row -->
+    <div class="row justify-content-center">
+
+      <div class="col-xl-10 col-lg-12 col-md-9">
+
+        <div class="card o-hidden border-0 shadow-lg my-5">
+          <div class="card-body p-0">
+            <!-- Nested Row within Card Body -->
+            <div class="row">
+              <div class="col-lg-6 d-none d-lg-block bg-login-image"></div>
+              <div class="col-lg-6">
+                <div class="p-5">
+                  <div class="text-center">
+                    <h1 class="h4 text-gray-900 mb-4">에러가 발생하였습니다</h1>
+                  </div>
+                  <div class="text-center">
+                  	error code : <span th:text="${code}"></span>
+					    <br>error msg : <span th:text="${msg}"></span>
+					    <br>timestamp : <span th:text="${timestamp}"></span>
+                  </div>
+                  
+                  <hr>
+                  <div class="text-center">
+                    <a class="small" th:href="@{/}">돌아가기</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+  
+	<th:block layout:fragment="body-footer"></th:block>
+</body>
+
+</html>

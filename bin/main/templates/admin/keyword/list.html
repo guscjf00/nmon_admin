@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>키워드들</title>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">키워드들</h1>
+		
+		<div>
+			<p>키워드들</p>
+			전체<span th:text="${paging.numberOfRecords}"></span>
+		</div>
+				
+		<div>
+			<form>
+			  <div class="form-row align-items-center">
+			    <div class="col-auto">
+			      <label class="sr-only" for="inlineFormInputGroup">키워드</label>
+			      <div class="input-group mb-2">
+			        <div class="input-group-prepend">
+			          <div class="input-group-text">키워드</div>
+			        </div>
+			        <input type="text" class="form-control" placeholder="키워드" name="keyword" th:value="${param.naver_id}">
+			      </div>
+			    </div>
+			    
+			    
+			    <div class="col-auto">
+			      <button type="submit" class="btn btn-primary mb-2">조회</button>
+			    </div>
+			  </div>
+			</form>
+		</div>
+
+		<!-- Content Row -->
+		<div class="row">
+			<table class="table table-striped">
+				
+				<thead>
+					<tr>
+						<th>No</th>
+						<th>키워드</th>
+						<th>마지막업데이트</th>
+						<th>총개수</th>
+						<th>상태</th>
+						<th>성공</th>
+						<th>실패</th>
+					</tr>
+				</thead>
+				<tbody>
+				<th:block th:each="data,index : ${list}">
+					<tr>
+						<td th:text="${data.ksr_idx}"></td>
+						<td th:text="${data.keyword_name}"></td>
+						<td th:text="${#dates.format(data.last_update, 'yyyy-MM-dd HH:mm:ss')}">작업일</td>
+						<td th:text="${data.total_count}"></td>
+						<td th:text="${data.state}"></td>
+						<td th:text="${data.success_cnt}"></td>
+						<td th:text="${data.fail_cnt}"></td>
+					</tr>
+				</th:block>
+				</tbody>
+			</table>
+			
+		</div>
+		
+		
+		<th:block th:replace="inc/pagination_mybatis :: pagination (href='/admin/keyword/list',paging=${paging}, params=${params})"></th:block>
+		
+	</div>
+
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		$(function(){
+			$("#from").mask("9999-99-99");
+			$("#to").mask("9999-99-99");
+		})
+		
+		
+	</script>
+</body>

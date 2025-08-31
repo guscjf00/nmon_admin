@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sd="http://www.thymeleaf.org/spring-data"
+       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorator="layouts/default">
+<head>
+
+</head>
+<body>
+ 
+<div class="container-fluid" layout:fragment="container-fluid">
+	<!-- Page Heading -->
+          <h1 class="h3 mb-2 text-gray-800">회원</h1>
+          <p class="mb-4">
+          <!-- 
+			전체 <span th:text="${paging.numberOfRecords}">0</span>/          	
+			활성 <span th:text="${enable_cnt}">0</span>/          	
+			비활성 <span th:text="${disable_cnt}">0</span>          	
+           -->
+           	<form method="get">
+           		<div class="form-inline">
+	           		<input type="text" name="member_id" placeholder="아이디" th:value="${param.member_id}" class="form-control"/>
+	           		<input type="text" name="email" placeholder="이메일" th:value="${param.email}" class="form-control" />
+	           		<button type="submit" class="btn btn-primary btn-user">검색</button>
+           		</div>
+           	</form>
+          </p>
+
+          <!-- DataTales Example -->
+          <div class="card shadow mb-4">
+            <div class="card-header py-3">
+              <h6 class="m-0 font-weight-bold text-primary">회원</h6>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                  <thead>
+                    <tr>
+                      <th>아이디</th>
+                      <th>핸드폰</th>
+                      <th>이메일</th>
+                      <th>표시명</th>
+                      <th>가입일</th>
+                      <th>마지막 로그인</th>
+                      <th>총개수/사용중/종료</th>
+                      <th>잔여포인트</th>
+                      <th>&nbsp;</th>
+                    </tr>
+                  </thead>
+                  <!-- 
+                  <tfoot>
+                    <tr>
+                      <th>Name</th>
+                      <th>Position</th>
+                      <th>Office</th>
+                      <th>Age</th>
+                      <th>Start date</th>
+                      <th>Salary</th>
+                    </tr>
+                  </tfoot>
+                   -->
+                  <tbody>
+                    <th:block th:each="data,index : ${list}" >
+                    	<tr>
+                    	  <td th:text="${data.member_id}">아이디</td>
+                    	  <td th:text="${data.phone_number}"></td>
+	                      <td th:text="${data.email}">이메일</td>
+	                      <td th:text="${data.display_name}">표시명</td>
+	                      <td th:text="${#dates.format(data.reg_date, 'yyyy-MM-dd HH:mm')}">가입일</td>
+	                      <td th:text="${#dates.format(data.last_login_date, 'yyyy-MM-dd HH:mm')}">마지막 로그인</td>
+	                      <td th:text="${data.n_total_cnt}+'/'+${data.n_enable_cnt}+'/'+${data.n_disable_cnt}">네이버 아이디 개수</td>
+	                      <td th:text="${data.points}">포인트</td>
+	                      <td ><a th:href="@{/admin/member/manage/}+${data.member_no}" class="btn btn-primary btn-user btn-block">관리</a></td>
+                    	</tr>
+                    </th:block>
+                    
+                  </tbody>
+                  <tfoot>
+                  	<tr>
+                  		<td>&nbsp;</td>
+                  		<td>&nbsp;</td>
+                  		<td>&nbsp;</td>
+                  		<td>&nbsp;</td>
+                  		<td>&nbsp;</td>
+                  		<td>&nbsp;</td>
+                  		<td th:text="${total_remain_points}"></td>
+                  		<td>&nbsp;</td>
+                  	</tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+	<th:block th:replace="inc/pagination_mybatis :: pagination (href='/admin/member/list',paging=${paging}, params=${params})"></th:block>
+</div>
+
+
+<script type="text/javascript" layout:fragment="contents-script">
+
+</script>
+
+</body>
+
+</html>

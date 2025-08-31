@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sd="http://www.thymeleaf.org/spring-data"
+       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorator="layouts/default">
+<head>
+	<style type="text/css">
+	/*.tmp_hidden {display:none;}*/
+	</style>
+</head>
+<body>
+ 
+<div class="container-fluid" layout:fragment="container-fluid">
+	<h1 class="h3 mb-1 text-gray-800">회원 관리 페이지</h1>
+	<p class="mb-4">회원 관리 거시기</p>
+	
+	<!-- Content Row -->
+    <div class="row">
+
+      <!-- First Column -->
+      <div class="col-lg-6">
+
+        <!-- Custom Text Color Utilities -->
+        <div class="card shadow mb-4">
+          <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">회원정보</h6>
+          </div>
+          <div class="card-body">
+          	아이디 이메일 표시명 가입일 최종로그인 있다치고
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="row">
+
+      <!-- First Column -->
+      <div class="col-lg-4">
+
+        <!-- Custom Text Color Utilities -->
+        <div class="card shadow mb-4" style="border: 3px solid #4E73DE;">
+          <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">네이버 추가</h6>
+          </div>
+          <div class="">
+          	<form th:action="@{/admin/member/manage/naver_add}" class="user" method="POST">
+				<input type="hidden" name="member_no" th:value="${webMember.member_no}" />
+				<table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+					<tbody>
+						<tr class="tmp_hidden">
+							<th>키워드 사용개수</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="keyword_count" value="5"/>
+							</td>
+						</tr>	
+						<tr class="">
+							<th>그룹생성</th>
+							<td>
+								<label><input type="checkbox" class="" name="group_excess_create_check" value="yes" checked="checked"/> 이웃그룹 인원 초과 시 그룹 자동생성</label>
+							</td>
+						</tr>
+						
+						<tr class="tmp_hidden">
+							<th>서이추 최대 개수</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="seo_max_count" value="100"/>
+							</td>
+						</tr>		
+						<tr class="tmp_hidden">
+							<th>공감 최대 개수</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="gong_max_count" value="50"/>
+							</td>
+						</tr>		
+						<tr>
+							<th>댓글 최대 개수</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="daet_max_count" value="100"/>
+							</td>
+						</tr>		
+						<tr class="tmp_hidden">
+							<th>작업 예약 시각</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="job_reserv_time" value="06:00"/>
+							</td>
+						</tr>		
+						<tr>
+							<th>사용시작일(서이추)</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="start_date_seo" th:value="${now}"/>
+							</td>
+						</tr>
+						<tr>
+							<th>최대사용일자(서이추)</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="auth_date_seo" th:value="${auth_date_seo}"/>
+							</td>
+						</tr>		
+						<tr>
+							<th>사용시작일(공감)</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="start_date_gong" th:value="${now}"/>
+							</td>
+						</tr>
+						<tr>
+							<th>최대사용일자(공감)</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="auth_date_gong" th:value="${auth_date_gong}"/>
+							</td>
+						</tr>		
+						<tr>
+							<th>사용시작일(댓글)</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="start_date_daet" th:value="${now}"/>
+							</td>
+						</tr>
+						<tr>
+							<th>최대사용일자(댓글)</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="auth_date_daet" th:value="${auth_date_daet}"/>
+							</td>
+						</tr>		
+						<tr>
+							<th>서이추메시지</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="seo_messages" value=""/>
+							</td>
+						</tr>		
+						<tr>
+							<th>댓글메시지</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="daet_messages" value=""/>
+							</td>
+						</tr>
+						<tr>
+							<th>네이버 아이디</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="naver_id" />
+							</td>
+						</tr>
+						<tr>
+							<th>네이버 비밀번호</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="naver_pwd" />
+							</td>
+						</tr>
+					</tbody>
+				</table>
+                  <button type="submit" class="btn btn-primary btn-user btn-block">
+                  	저장
+                  </button>                    
+            </form>
+          </div>
+        </div>
+
+      </div>
+      
+      <th:block th:each="data,index : ${webMember.naverInfos}" >
+	      <div class="col-lg-4">
+	
+	        <!-- Custom Text Color Utilities -->
+	        <div class="card shadow mb-4">
+	          <div class="card-header py-3">
+	            <h6 class="m-0 font-weight-bold text-primary">네이버 수정</h6>
+	            <a th:href="@{/admin/member/detail/}+${data.ni_idx}" class="naver_popup" target="_blank">상세</a>
+	            <a th:href="@{/admin/member/seo_stat/}+${data.ni_idx}" class="stat_popup" target="_blank">통계</a>
+	          </div>
+	          <div class="">
+	          	<form th:action="@{/admin/member/manage/naver_update}" class="user" method="POST">
+					<input type="hidden" name="ni_idx" th:value="${data.ni_idx}" />
+					<input type="hidden" name="member_no" th:value="${webMember.member_no}" />
+					<table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+						<tbody>
+							<tr class="tmp_hidden">
+								<th>키워드 사용개수</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="keyword_count" th:value="${data.keyword_count}"/>
+								</td>
+							</tr>	
+							
+							<tr class="">
+								<th>그룹생성</th>
+								<td>
+									<label><input type="checkbox" class="" name="group_excess_create_check" value="yes" th:checked="${data.group_excess_create_yn}"/> 이웃그룹 인원 초과 시 그룹 자동생성</label>
+								</td>
+							</tr>
+							
+							<tr class="tmp_hidden">
+								<th>서이추 최대 개수</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="seo_max_count" th:value="${data.seo_max_count}"/>
+								</td>
+							</tr>		
+							<tr class="tmp_hidden">
+								<th>공감 최대 개수</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="gong_max_count" th:value="${data.gong_max_count}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>댓글 최대 개수</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="daet_max_count" th:value="${data.daet_max_count}"/>
+								</td>
+							</tr>		
+							<tr class="tmp_hidden">
+								<th>작업 예약 시각</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="job_reserv_time" th:value="${data.job_reserv_time}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>사용시작일(서이추)</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="start_date_seo" th:value="${data.start_date_seo}"/>
+								</td>
+							</tr>
+							<tr>
+								<th>최대사용일자(서이추)</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="auth_date_seo" th:value="${data.auth_date_seo}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>사용시작일(공감)</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="start_date_gong" th:value="${data.start_date_gong}"/>
+								</td>
+							</tr>
+							<tr>
+								<th>최대사용일자(공감)</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="auth_date_gong" th:value="${data.auth_date_gong}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>사용시작일(댓글)</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="start_date_daet" th:value="${data.start_date_daet}"/>
+								</td>
+							</tr>
+							<tr>
+								<th>최대사용일자(댓글)</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="auth_date_daet" th:value="${data.auth_date_daet}"/>
+								</td>
+							</tr>	
+							<tr>
+								<th>서이추메시지</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="seo_messages" th:value="${data.seo_messages}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>댓글메시지</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="daet_messages" th:value="${data.daet_messages}"/>
+								</td>
+							</tr>		
+							
+							<tr>
+								<th>네이버 아이디</th>
+								<td>
+									<th:block th:if="${data.id_fixed}">
+										<span th:text="${data.naver_id}"></span>
+										<input type="hidden" name="naver_id" th:value="${data.naver_id}" />
+									</th:block>
+									<th:block th:if="${!data.id_fixed}">
+										<input type="text" class="form-control form-control-user" name="naver_id" th:value="${data.naver_id}" />
+									</th:block>
+								</td>
+							</tr>
+							
+							<tr>
+								<th>네이버 비밀번호</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="naver_pwd" th:value="${data.naver_pwd}"/>
+								</td>
+							</tr>
+							
+							<tr class="tmp_hidden">
+								<th>시작여부</th>
+								<td>
+									<input type="radio" class="" id="start_enable_yes" name="start_enable" value="1" th:checked="${data.start_enable}"/>
+									<label class="form-check-label" for="start_enable_yes">시작</label>
+									<input type="radio" class="" id="start_enable_no" name="start_enable" value="0" th:checked="${!data.start_enable}"/>
+									<label class="form-check-label" for="start_enable_no">중지</label>
+								</td>
+							</tr>	
+							<tr class="tmp_hidden">
+								<th>서이추메모랜덤</th>
+								<td>
+									<input type="radio" class="" id="seo_memo_random_yes" name="seo_memo_random" value="1" th:checked="${data.seo_memo_random}"/>
+									<label class="form-check-label" for="seo_memo_random_yes">랜덤</label>
+									<input type="radio" class="" id="seo_memo_random_no" name="seo_memo_random" value="0" th:checked="${!data.seo_memo_random}"/>
+									<label class="form-check-label" for="seo_memo_random_no">고정</label>
+								</td>
+							</tr>	
+							<tr class="tmp_hidden">
+								<th>댓글메모랜덤</th>
+								<td>
+									<input type="radio" class="" id="daet_memo_random_yes" name="daet_memo_random" value="1" th:checked="${data.daet_memo_random}"/>
+									<label class="form-check-label" for="daet_memo_random_yes">랜덤</label>
+									<input type="radio" class="" id="daet_memo_random_no" name="daet_memo_random" value="0" th:checked="${!data.daet_memo_random}"/>
+									<label class="form-check-label" for="daet_memo_random_no">고정</label>
+								</td>
+							</tr>	
+							<tr>
+								<th>댓글메모랜덤</th>
+								<td>
+									<input type="radio" class="" id="execute_option_http" name="execute_option" value="http" th:checked="${data.execute_option == 'http'}"/>
+									<label class="form-check-label" for="execute_option_http">HTTP</label>
+									<input type="radio" class="" id="execute_option_real" name="execute_option" value="real" th:checked="${data.execute_option == 'real'}"/>
+									<label class="form-check-label" for="execute_option_real">실제브라우저</label>
+								</td>
+							</tr>	
+							
+							<tr>
+								<th>기존이웃신청 삭제 일수</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="clear_seo_day" th:value="${data.clear_seo_day}"/>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+	                  <button type="submit" class="btn btn-primary btn-user btn-block">
+	                  	저장
+	                  </button>
+	                  
+	                  
+	                  
+	                  <th:block th:if="${data.naver_id != null and data.naver_pwd != null and data.auth_request != 'YES' }">
+		                  <a class="btn btn-primary btn-user btn-block" th:if="${data.naver_id != null }" style="color: white;"
+		                  	th:href="@{/admin/member/manage/auth_request/}+${webMember.member_no}+'/'+${data.ni_idx}"
+		                  >
+		                  	인증요청
+		                  </a>
+	                  </th:block>
+	                  <th:block th:if="${data.naver_id != null and data.naver_pwd != null and data.auth_request == 'YES' }">
+	                  	<a class="btn btn-primary btn-user btn-block" th:if="${data.naver_id != null }" style="color: white;"
+		                  	th:href="@{/admin/member/manage/cancle_auth_request/}+${webMember.member_no}+'/'+${data.ni_idx}"
+		                  >
+		                  	인증요청취소
+		                  </a>
+	                  </th:block>
+	                  
+	                  <th:block th:if="${data.login_confirm_state == 'COMPLETE' }">
+	                  	<h4>로그인확인</h4>
+	                  </th:block>
+	                  <th:block th:if="${data.complete_state == 'COMPLETE' }">
+	                  	<h4>이웃,그룹확인</h4>
+	                  </th:block>
+	                  <th:block th:if="${!data.id_fixed }">
+	                  	<a th:href="@{/admin/member/manage/naver_delete}+'?ni_idx='+${data.ni_idx}" class="btn btn-primary btn-user btn-block ni-del-btn">삭제</a>
+	                  </th:block>
+	                  
+	                  <a th:href="@{/admin/member/manage/naver_id_init}+'?ni_idx='+${data.ni_idx}" class="btn btn-primary btn-user btn-block ni-init-btn">아이디 초기화</a>
+	            </form>
+	          </div>
+	        </div>
+	
+	      </div>
+	    </th:block>
+    </div>
+</div>
+
+
+<script type="text/javascript" layout:fragment="contents-script">
+$(function(){
+	$("[name='job_reserv_time']").mask('00:00', {placeholder: "__:__"});
+	$("[name='start_date_seo']").mask('0000-00-00 00:00:00', {placeholder: "____-__-__ __:__:__"});
+	$("[name='start_date_gong']").mask('0000-00-00 00:00:00', {placeholder: "____-__-__ __:__:__"});
+	$("[name='start_date_daet']").mask('0000-00-00 00:00:00', {placeholder: "____-__-__ __:__:__"});
+	$("[name='auth_date_seo']").mask('0000-00-00 00:00:00', {placeholder: "____-__-__ __:__:__"});
+	$("[name='auth_date_gong']").mask('0000-00-00 00:00:00', {placeholder: "____-__-__ __:__:__"});
+	$("[name='auth_date_daet']").mask('0000-00-00 00:00:00', {placeholder: "____-__-__ __:__:__"});
+	
+	$(document).on("click",".ni-del-btn",function(){
+		if(confirm("삭제 하시겠습니까?")) {} else {
+			return false;
+		}
+	})
+	$(document).on("click",".ni-init-btn",function(){
+		if(confirm("네이버 아이디를 초기화 하시겠습니까?")) {} else {
+			return false;
+		}
+	})
+	$(document).on("click",".naver_popup",function(){
+		var href = $(this).attr("href");
+		window.open(href,'','width=1000,height=700');
+		return false;
+	})
+	$(document).on("click",".stat_popup",function(){
+		var href = $(this).attr("href");
+		window.open(href,'','width=1000,height=700');
+		return false;
+	})
+	
+	
+})
+</script>
+
+</body>
+
+</html>

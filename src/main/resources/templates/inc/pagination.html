@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+	
+<nav >
+
+<ul  class="pagination justify-content-md-center">
+    <li th:class="${pages.number eq 0}?'disabled':''">
+    	<!-- 
+        <a th:if="${pages.number eq 0}" href="javascript:void(0)" aria-label='Previous' th:class="page-link"><span aria-hidden='true'>&laquo;</span></a>
+    	 -->
+        <a th:unless="${pages.number eq 0}" th:href="${href+'/'+(pages.number)}"  aria-label='Previous' th:class="page-link"><span aria-hidden='true'>&laquo;</span></a>
+    </li>
+
+    <li th:each="no:${#numbers.sequence(0, pages.totalPages-1)}" th:class="${pages.number eq no}?'active':''">
+        <a th:href="${href+'/'+(no+1)}" th:inline="text" th:class="page-link">[[${no+1}]]</a>
+    </li>
+
+    <li th:class="${pages.number+1 ge pages.totalPages}?'disabled':''">
+    	<!-- 
+        <a th:if="${pages.number+1 ge pages.totalPages}" href="javascript:void(0)"   aria-label='Next' th:class="page-link"><span aria-hidden='true'>&raquo;</span></a>
+    	 -->
+        <a th:unless="${pages.number+1 ge pages.totalPages}" th:href="${href+'/'+(pages.number+1)}"  aria-label='Next' th:class="page-link"><span aria-hidden='true'>&raquo;</span></a>
+    </li>
+</ul>
+
+
+
+
+</nav>
+
+<nav style="text-align: center;" th:fragment="pagination" aria-label="Page navigation example">
+
+
+	
+    <ul class="pagination justify-content-md-center"
+        th:with="start=${T(Math).floor(pages.number/10)*10 + 1},
+                    last=(${start + 9 < pages.totalPages ? start + 9 : pages.totalPages})">
+        <li>
+            <a th:href="${href+'/1'+'?'+params}" aria-label="First" th:class="page-link">
+                <span aria-hidden="true">First</span>
+            </a>
+        </li>
+
+        <li th:class="${pages.first} ? 'disabled'">
+            <a th:href="${pages.first} ? '#' :${href+'/'+(pages.number)+'?'+params}" aria-label="Previous" th:class="page-link">
+                <span aria-hidden="true">&lt;</span>
+            </a>
+        </li>
+
+        <li th:each="page: ${#numbers.sequence(start, last)}" th:class="${page == pages.number + 1} ? 'active'">
+            <a th:text="${page}" th:href="${href+'/'+page+'?'+params}" th:class="page-link"></a>
+        </li>
+
+        <li th:class="${pages.last} ? 'disabled'">
+            <a th:href="${pages.last} ? '#' : ${href+'/'+(pages.number + 2)+'?'+params}" aria-label="Next" th:class="page-link">
+                <span aria-hidden="true">&gt;</span>
+            </a>
+        </li>
+
+        <li>
+            <a th:href="${href+'/'+(pages.totalPages)+'?'+params}" aria-label="Last" th:class="page-link">
+                <span aria-hidden="true">Last</span>
+            </a>
+        </li>
+    </ul>
+</nav>
+
+
+
+<!-- 
+
+int getNumber(); //현재 페이지
+int getSize(); //페이지 크기
+int getTotalPages(); //전체 페이지 수
+int getNumberOfElements(); //현재 페이지에 나올 데이터 수
+long getTotalElements(); //전체 데이터 수
+boolean hasPreviousPage(); //이전 페이지 여부
+boolean isFirstPage(); //현재 페이지가 첫 페이지 인지 여부
+boolean hasNextPage(); //다음 페이지 여부
+boolean isLastPage(); //현재 페이지가 마지막 페이지 인지 여부
+Pageable nextPageable(); //다음 페이지 객체, 다음 페이지가 없으면 null
+Pageable previousPageable();//다음 페이지 객체, 이전 페이지가 없으면 null
+List<T> getContent(); //조회된 데이터
+boolean hasContent(); //조회된 데이터 존재 여부
+
+Sort getSort(); //정렬 정보
+
+<nav th:fragment="pagination" aria-label="Page navigation example">
+
+<ul  class="pagination justify-content-md-center">
+    <li th:class="${pages.number eq 0}?'disabled':''">
+        <a th:if="${pages.number eq 0}" href="javascript:void(0)" aria-label='Previous' th:class="page-link"><span aria-hidden='true'>&laquo;</span></a>
+        <a th:unless="${pages.number eq 0}" th:href="@{__${#httpServletRequest.requestURI}__(page=${pages.number-1})}"  aria-label='Previous' th:class="page-link"><span aria-hidden='true'>&laquo;</span></a>
+    </li>
+
+    <li th:each="no:${#numbers.sequence(0, pages.totalPages-1)}" th:class="${pages.number eq no}?'active':''">
+        <a th:href="@{__${#httpServletRequest.requestURI}__(page=${no})}" th:inline="text" th:class="page-link">[[${no+1}]]</a>
+    </li>
+
+    <li th:class="${pages.number+1 ge pages.totalPages}?'disabled':''">
+        <a th:if="${pages.number+1 ge pages.totalPages}" href="javascript:void(0)"   aria-label='Next' th:class="page-link"><span aria-hidden='true'>&raquo;</span></a>
+        <a th:unless="${pages.number+1 ge pages.totalPages}" th:href="@{__${#httpServletRequest.requestURI}__(page=${pages.number+1})}"  aria-label='Next' th:class="page-link"><span aria-hidden='true'>&raquo;</span></a>
+    </li>
+</ul>
+
+
+</nav>
+ -->

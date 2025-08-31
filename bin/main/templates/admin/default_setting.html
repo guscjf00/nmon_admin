@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>기본설정</title>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">기본 설정 페이지</h1>
+		<!-- Content Row -->
+		<div class="row">
+
+			<!-- First Column -->
+			<div class="col-lg-6">
+
+				<!-- Custom Text Color Utilities -->
+				<div class="card shadow mb-4">
+					<div class="card-header py-3">
+						<h6 class="m-0 font-weight-bold text-primary">기본설정</h6>
+					</div>
+					<div class="card-body">
+						<form class="user parent" method="POST">
+							<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+							<div class="form-group">
+								<h4 class="small font-weight-bold">서이추딜레이</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="seo_sleep_ms" th:value="${data.seo_sleep_ms}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">공감딜레이</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="gong_sleep_ms" th:value="${data.gong_sleep_ms}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">댓글딜레이</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="daet_sleep_ms" th:value="${data.daet_sleep_ms}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">공감댓글딜레이</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="gongdaet_sleep_ms" th:value="${data.gongdaet_sleep_ms}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">키워드 딜레이(키워드재검색시 쓰던건데 안쓸예정)</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="pre_job_ms" th:value="${data.pre_job_ms}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">키워드 딜레이-키워드검색시 페이지 넘어가기전 딜레이시간</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="keyword_sleep_ms" th:value="${data.keyword_sleep_ms}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">충전시작시각</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="point_charge_start_time" th:value="${data.point_charge_start_time}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">충전종료시각</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="point_charge_end_time" th:value="${data.point_charge_end_time}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">충전제한시간(안씀)</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="point_charge_limit_hour" th:value="${data.point_charge_limit_hour}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">입금은행</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="point_charge_bank_name" th:value="${data.point_charge_bank_name}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">입금계좌</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="point_charge_account_number" th:value="${data.point_charge_account_number}" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">예금주명</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="point_charge_account_name" th:value="${data.point_charge_account_name}" >
+							</div>
+							
+							<button type="submit" class="btn btn-primary btn-user btn-block btn-id-fix">저장</button>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		
+	</script>
+</body>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/popup">
+<head>
+
+<title>피시현황</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.bundle.min.js"></script>
+<script th:src="@{/components/chart.utils.js}"></script>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">피시현황 페이지</h1>
+		<p class="mb-4">그래프로 피시 현황 보는 곳</p>
+
+		<!-- Content Row -->
+		<div id="chart-area" class="row">
+		</div>
+		
+	</div>
+
+
+
+	
+	<script type="text/javascript" th:inline="javascript" layout:fragment="contents-script"> 
+	/*<![CDATA[*/ 
+		
+		
+		
+		function create_chart(data, categories_json, i) {
+			var ctitle = data.pc_name;
+			var max_count = data.job_allow_count;	
+		
+			var container = document.getElementById('chart-area'+i);
+			//console.log(data.system_cpu_load_percents);
+			//console.log(data.memory_usage_percents);
+			//console.log(data.pc_name);
+			
+			var lineChartData = {
+				labels: categories_json,
+				datasets: [{
+					label: 'CPU',
+					borderColor: window.chartColors.red,
+					backgroundColor: window.chartColors.red,
+					fill: false,
+					data: data.system_cpu_load_percents,
+					yAxisID: 'y-axis-1',
+					steppedLine: false
+				}, {
+					label: 'RAM',
+					borderColor: window.chartColors.blue,
+					backgroundColor: window.chartColors.blue,
+					fill: false,
+					data: data.memory_usage_percents,
+					yAxisID: 'y-axis-1',
+					steppedLine: false
+				}, {
+					label: 'JOB',
+					borderColor: window.chartColors.orange,
+					backgroundColor: window.chartColors.orange,
+					fill: false,
+					data: data.job_cnts,
+					yAxisID: 'y-axis-2',
+					steppedLine: false
+				}]
+			};
+			
+			var ctx = document.getElementById('chart'+i).getContext('2d');
+			var myLine = Chart.Line(ctx, {
+				data: lineChartData,
+				options: {
+					responsive: true,
+					hoverMode: 'index',
+					stacked: false,
+					title: {
+						display: true,
+						text: ctitle
+					},
+					scales: {
+						yAxes: [{
+							type: 'linear', // only linear but allow scale type registration. This allows extensions to exist solely for log scale for instance
+							display: true,
+							position: 'left',
+							id: 'y-axis-1',
+							ticks: {
+								min:0,
+								max:100,
+								stepSize:10
+							}
+							
+						}, {
+							type: 'linear', // only linear but allow scale type registration. This allows extensions to exist solely for log scale for instance
+							display: true,
+							position: 'right',
+							id: 'y-axis-2',
+							ticks: {
+								min:0,
+								//max:max_count,
+								stepSize:1
+							},
+
+							// grid line settings
+							gridLines: {
+								drawOnChartArea: false, // only want the grid lines for one axis to show up
+							},
+						}],
+						xAxes:[{
+							type:'time',
+							time: {
+						        unit: 'hour',
+						        unitStepSize: 1,
+						        displayFormats: {
+						           'hour': 'HH'
+						        }
+							}
+						}]
+					}
+				}
+			});
+			
+		}
+		
+		
+		$(function(){
+			var categories_json = /*[[ ${categories_json} ]]*/; 
+			var data = /*[[ ${data} ]]*/;
+			categories_json = JSON.parse(categories_json);
+			data = JSON.parse(data);
+			
+			//console.log(categories_json);
+			//console.log(list_json);
+			var i = 0;
+//			var $div = $("<div ><canvas id='chart"+i+"'  /></div>");
+			var $div = $("<div class='col-xl-12 mb-12'><canvas id='chart"+i+"'  /></div>");
+//			var $div = $("<div class='col-xl-6 mb-6'><canvas id='chart"+i+"'  /></div>");
+			$("#chart-area").append($div);
+			
+			create_chart(data, categories_json, i);
+			
+		})
+		
+		
+		
+		
+	/*]]>*/ 
+	</script>
+
+
+	
+</body>

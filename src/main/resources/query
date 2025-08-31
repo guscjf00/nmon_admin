@@ -1,0 +1,59 @@
+DELIMITER $$
+CREATE TRIGGER SeoResultDetail_insertTrigger
+AFTER INSERT ON SeoResultDetail
+FOR EACH ROW
+BEGIN
+	INSERT INTO `dbnmon`.`SeoResultDetail`
+	(`srd_idx`,
+	`job_date`,
+	`nb_naver_id`,
+	`ni_idx`,
+	`req_message`,
+	`seo_state`,
+	`keyword`,
+	`ksrd_idx`,
+	`reg_date`,
+	`ksr_idx`)
+	VALUES
+	(NEW.srd_idx,
+	NEW.job_date,
+	NEW.nb_naver_id,
+	NEW.ni_idx,
+	NEW.req_message,
+	NEW.seo_state,
+	NEW.keyword,
+	NEW.ksrd_idx,
+	NEW.reg_date,
+	NEW.ksr_idx);
+END $$
+DELIMITER ;
+
+
+
+select
+	r.Date day,
+    ( select count(*) from dbnmon.SeoResultDetail where ni_idx=5 and job_date=r.Date and seo_state='COMPLETE' ) cnt1,
+    ( select count(*) from dbnmon.WebNaverNb where ni_idx=5 and add_date=r.Date ) success_cnt1,
+    (
+		SELECT count(*) FROM dbnmon.SeoResultDetail a1
+        left join dbnmon.WebNaverNb b1 on b1.ni_idx=5  and b1.nb_naver_id = a1.nb_naver_id
+        where 
+			a1.ni_idx=5			
+            and b1.add_date = r.Date
+            and a1.job_date = r.Date            
+            and b1.nn_idx is not null
+	) success_cnt2
+from
+(
+	select a.Date 
+	from (
+		select curdate() - INTERVAL (a.a + (10 * b.a) + (100 * c.a) + (1000 * d.a) ) DAY as Date
+		from (select 0 as a union all select 1 union all select 2 union all select 3 union all select 4 union all select 5 union all select 6 union all select 7 union all select 8 union all select 9) as a
+		cross join (select 0 as a union all select 1 union all select 2 union all select 3 union all select 4 union all select 5 union all select 6 union all select 7 union all select 8 union all select 9) as b
+		cross join (select 0 as a union all select 1 union all select 2 union all select 3 union all select 4 union all select 5 union all select 6 union all select 7 union all select 8 union all select 9) as c
+		cross join (select 0 as a union all select 1 union all select 2 union all select 3 union all select 4 union all select 5 union all select 6 union all select 7 union all select 8 union all select 9) as d
+	) a
+	where a.Date between '2020-04-01' and '2020-04-30'
+	order by a.Date asc
+) r
+order by r.Date asc

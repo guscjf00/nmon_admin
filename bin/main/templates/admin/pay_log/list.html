@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>사용내역</title>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">사용내역</h1>
+		<div>
+			<form>
+			  <div class="form-row align-items-center">
+			    <div class="col-auto">
+			      <label class="sr-only" for="inlineFormInputGroup">기간</label>
+			      <div class="input-group mb-2">
+			        <div class="input-group-prepend">
+			          <div class="input-group-text">기간</div>
+			        </div>
+		        	<input type="text" class="form-control" placeholder="from" name="from" th:value="${param.from}" id="from">~
+			        
+			        <input type="text" class="form-control" placeholder="to" name="to" th:value="${param.to}" id="to">
+			      </div>
+			    </div>
+			    <div class="col-auto">
+			      <label class="sr-only" for="inlineFormInputGroup">아이디</label>
+			      <div class="input-group mb-2">
+			        <div class="input-group-prepend">
+			          <div class="input-group-text">회원 id</div>
+			        </div>
+			        <input type="text" class="form-control" placeholder="id입력" name="member_id" th:value="${param.member_id}">
+			      </div>
+			    </div>
+			    <div class="col-auto">
+			      <label class="sr-only" for="inlineFormInputGroup">네이버아이디</label>
+			      <div class="input-group mb-2">
+			        <div class="input-group-prepend">
+			          <div class="input-group-text">네이버아이디</div>
+			        </div>
+			        <input type="text" class="form-control" placeholder="네이버아이디" name="naver_id" th:value="${param.naver_id}">
+			      </div>
+			    </div>
+			    
+			    <div class="col-auto">
+			      <button type="submit" class="btn btn-primary mb-2">Submit</button>
+			    </div>
+			  </div>
+			</form>
+		</div>
+
+		<!-- Content Row -->
+		<div class="row">
+			<table class="table table-striped">
+				
+				<thead>
+					<tr>
+						<th>No</th>
+						<th>내용</th>
+						<th>포인트</th>
+						<th>사용일</th>
+						<th>회원아이디</th>
+						<th>네이버아이디</th>
+					</tr>
+				</thead>
+				<tbody>
+				<th:block th:each="data,index : ${list}">
+					<tr>
+						<td th:text="${data.pl_idx}"></td>
+						<td th:text="${data.messages}"></td>
+						<td th:text="${data.points}"></td>
+						<td th:text="${#dates.format(data.reg_date, 'yyyy-MM-dd HH:mm')}">사용일</td>
+						<td th:text="${data.webMember.member_id}"></td>
+						
+						<td th:if="${data.webNaverInfo !=null}" th:text="${data.webNaverInfo.naver_id}"></td>
+						<td th:unless="${data.webNaverInfo !=null}" ></td>
+					</tr>
+				</th:block>
+				</tbody>
+			</table>
+			
+		</div>
+		
+		
+		<th:block th:replace="inc/pagination_mybatis :: pagination (href='/admin/pay_log/list',paging=${paging}, params=${params})"></th:block>
+		
+	</div>
+
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		$(function(){
+			$("#from").mask("9999-99-99");
+			$("#to").mask("9999-99-99");
+		})
+		
+		
+	</script>
+</body>

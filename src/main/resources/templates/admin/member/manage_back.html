@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sd="http://www.thymeleaf.org/spring-data"
+       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorator="layouts/default">
+<head>
+	<style type="text/css">
+	/*.tmp_hidden {display:none;}*/
+	</style>
+</head>
+<body>
+ 
+<div class="container-fluid" layout:fragment="container-fluid">
+	<h1 class="h3 mb-1 text-gray-800">회원 관리 페이지</h1>
+	<p class="mb-4">회원 관리 거시기</p>
+	
+	<!-- Content Row -->
+    <div class="row">
+
+      <!-- First Column -->
+      <div class="col-lg-6">
+
+        <!-- Custom Text Color Utilities -->
+        <div class="card shadow mb-4">
+          <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">회원정보</h6>
+          </div>
+          <div class="card-body">
+          	아이디 이메일 표시명 가입일 최종로그인 있다치고
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div class="row">
+
+      <!-- First Column -->
+      <div class="col-lg-4">
+
+        <!-- Custom Text Color Utilities -->
+        <div class="card shadow mb-4" style="border: 3px solid #4E73DE;">
+          <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">네이버 추가</h6>
+          </div>
+          <div class="">
+          	<form th:action="@{/admin/member/manage/naver_add}" class="user" method="POST">
+				<input type="hidden" name="member_no" th:value="${webMember.member_no}" />
+				<table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+					<tbody>
+						<tr class="tmp_hidden">
+							<th>서이추 권한</th>
+							<td>
+								<input type="radio" class="" id="seo_auth_YES" name="seo_auth" value="YES" checked="checked"/>
+								<label class="form-check-label" for="seo_auth_YES">있음</label>
+								<input type="radio" class="" id="seo_auth_NO" name="seo_auth" value="NO"/>
+								<label class="form-check-label" for="seo_auth_NO">없음</label>
+							</td>
+						</tr>					
+						<tr class="tmp_hidden">
+							<th>공감댓글 권한</th>
+							<td>
+								<input type="radio" class="" id="gong_daet_auth_YES" name="gong_daet_auth" value="YES" checked="checked"/>
+								<label class="form-check-label" for="gong_daet_auth_YES">있음</label>
+								<input type="radio" class="" id="gong_daet_auth_NO" name="gong_daet_auth" value="NO"/>
+								<label class="form-check-label" for="gong_daet_auth_NO">없음</label>
+							</td>
+						</tr>					
+						<tr class="tmp_hidden">
+							<th>키워드 사용개수</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="keyword_count" value="3"/>
+							</td>
+						</tr>	
+						<tr class="tmp_hidden">
+							<th>서이추 기능 ON/OFF</th>
+							<td>
+								<input type="radio" class="" id="seo_onoff_ON" name="seo_onoff" value="ON" checked="checked"/>
+								<label class="form-check-label" for="seo_onoff_ON">ON</label>
+								<input type="radio" class="" id="seo_onoff_OFF" name="seo_onoff" value="OFF"/>
+								<label class="form-check-label" for="seo_onoff_OFF">OFF</label>
+							</td>
+						</tr>				
+						<tr class="tmp_hidden">
+							<th>공감 기능 ON/OFF</th>
+							<td>
+								<input type="radio" class="" id="gong_onoff_ON" name="gong_onoff" value="ON" checked="checked"/>
+								<label class="form-check-label" for="gong_onoff_ON">ON</label>
+								<input type="radio" class="" id="seo_onoff_OFF" name="gong_onoff" value="OFF"/>
+								<label class="form-check-label" for="gong_onoff_OFF">OFF</label>
+							</td>
+						</tr>				
+						<tr class="tmp_hidden">
+							<th>댓글 기능 ON/OFF</th>
+							<td>
+								<input type="radio" class="" id="daet_onoff_ON" name="daet_onoff" value="ON" checked="checked"/>
+								<label class="form-check-label" for="daet_onoff_ON">ON</label>
+								<input type="radio" class="" id="daet_onoff_OFF" name="daet_onoff" value="OFF"/>
+								<label class="form-check-label" for="daet_onoff_OFF">OFF</label>
+							</td>
+						</tr>		
+						
+						<tr class="tmp_hidden">
+							<th>서이추 가능 개수(관리자->사용자에게 준 권한 개수)</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="seo_auth_count" value="100"/>
+							</td>
+						</tr>		
+						<tr class="tmp_hidden">
+							<th>서이추 최대 개수(실제 작업시 최대 개수)</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="seo_max_count" value="100"/>
+							</td>
+						</tr>		
+						<tr class="tmp_hidden">
+							<th>공감 가능 개수(관리자->사용자에게 준 권한 개수)</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="gong_auth_count" value="50"/>
+							</td>
+						</tr>		
+						<tr class="tmp_hidden">
+							<th>공감 최대 개수(실제 작업시 최대 개수)</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="gong_max_count" value="50"/>
+							</td>
+						</tr>		
+						<tr>
+							<th>댓글 가능 개수</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="daet_auth_count" value="1000"/>
+							</td>
+						</tr>		
+						<tr>
+							<th>댓글 최대 개수</th>
+							<td>
+								<input type="number" class="form-control form-control-user" name="daet_max_count" value="1000"/>
+							</td>
+						</tr>		
+						<tr class="tmp_hidden">
+							<th>작업 예약 시각</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="job_reserv_time" value="06:00"/>
+							</td>
+						</tr>		
+						<tr class="tmp_hidden">
+							<th>지정pcno</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="pc_no" value=""/>
+							</td>
+						</tr>		
+						<tr>
+							<th>사용시작일</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="start_date" value="2020-02-10 00:00:00"/>
+							</td>
+						</tr>
+						<tr>
+							<th>최대사용일자</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="auth_date" value="2020-03-01 23:59:59"/>
+							</td>
+						</tr>		
+						<tr>
+							<th>서이추메시지</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="seo_messages" value=""/>
+							</td>
+						</tr>		
+						<tr>
+							<th>댓글메시지</th>
+							<td>
+								<input type="text" class="form-control form-control-user" name="daet_messages" value=""/>
+							</td>
+						</tr>		
+					</tbody>
+				</table>
+                  <button type="submit" class="btn btn-primary btn-user btn-block">
+                  	저장
+                  </button>                    
+            </form>
+          </div>
+        </div>
+
+      </div>
+      
+      <th:block th:each="data,index : ${webMember.naverInfos}" >
+	      <div class="col-lg-4">
+	
+	        <!-- Custom Text Color Utilities -->
+	        <div class="card shadow mb-4">
+	          <div class="card-header py-3">
+	            <h6 class="m-0 font-weight-bold text-primary">네이버 수정</h6>
+	          </div>
+	          <div class="">
+	          	<form th:action="@{/admin/member/manage/naver_update}" class="user" method="POST">
+					<input type="hidden" name="ni_idx" th:value="${data.ni_idx}" />
+					<input type="hidden" name="member_no" th:value="${webMember.member_no}" />
+					<table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+						<tbody>
+							<tr class="tmp_hidden">
+								<th>서이추 권한</th>
+								<td>
+									<input type="radio" class="" id="seo_auth_YES" name="seo_auth" value="YES" checked="checked"/>
+									<label class="form-check-label" for="seo_auth_YES">있음</label>
+									<input type="radio" class="" id="seo_auth_NO" name="seo_auth" value="NO"/>
+									<label class="form-check-label" for="seo_auth_NO">없음</label>
+								</td>
+							</tr>					
+							<tr class="tmp_hidden">
+								<th>공감댓글 권한</th>
+								<td>
+									<input type="radio" class="" id="gong_daet_auth_YES" name="gong_daet_auth" value="YES" checked="checked"/>
+									<label class="form-check-label" for="gong_daet_auth_YES">있음</label>
+									<input type="radio" class="" id="gong_daet_auth_NO" name="gong_daet_auth" value="NO"/>
+									<label class="form-check-label" for="gong_daet_auth_NO">없음</label>
+								</td>
+							</tr>					
+							<tr class="tmp_hidden">
+								<th>키워드 사용개수</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="keyword_count" th:value="${data.keyword_count}"/>
+								</td>
+							</tr>	
+							<tr class="tmp_hidden">
+								<th>서이추 기능 ON/OFF</th>
+								<td>
+									<input type="radio" class="" id="seo_onoff_ON" name="seo_onoff" value="ON" checked="checked"/>
+									<label class="form-check-label" for="seo_onoff_ON">ON</label>
+									<input type="radio" class="" id="seo_onoff_OFF" name="seo_onoff" value="OFF"/>
+									<label class="form-check-label" for="seo_onoff_OFF">OFF</label>
+								</td>
+							</tr>				
+							<tr class="tmp_hidden">
+								<th>공감 기능 ON/OFF</th>
+								<td>
+									<input type="radio" class="" id="gong_onoff_ON" name="gong_onoff" value="ON" checked="checked"/>
+									<label class="form-check-label" for="gong_onoff_ON">ON</label>
+									<input type="radio" class="" id="seo_onoff_OFF" name="gong_onoff" value="OFF"/>
+									<label class="form-check-label" for="gong_onoff_OFF">OFF</label>
+								</td>
+							</tr>				
+							<tr class="tmp_hidden">
+								<th>댓글 기능 ON/OFF</th>
+								<td>
+									<input type="radio" class="" id="daet_onoff_ON" name="daet_onoff" value="ON" checked="checked"/>
+									<label class="form-check-label" for="daet_onoff_ON">ON</label>
+									<input type="radio" class="" id="daet_onoff_OFF" name="daet_onoff" value="OFF"/>
+									<label class="form-check-label" for="daet_onoff_OFF">OFF</label>
+								</td>
+							</tr>		
+							
+							<tr class="tmp_hidden">
+								<th>서이추 가능 개수(관리자->사용자에게 준 권한 개수)</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="seo_auth_count" th:value="${data.seo_auth_count}"/>
+								</td>
+							</tr>		
+							<tr class="tmp_hidden">
+								<th>서이추 최대 개수(실제 작업시 최대 개수)</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="seo_max_count" th:value="${data.seo_max_count}"/>
+								</td>
+							</tr>		
+							<tr class="tmp_hidden">
+								<th>공감 가능 개수(관리자->사용자에게 준 권한 개수)</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="gong_auth_count" th:value="${data.gong_auth_count}"/>
+								</td>
+							</tr>		
+							<tr class="tmp_hidden">
+								<th>공감 최대 개수(실제 작업시 최대 개수)</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="gong_max_count" th:value="${data.gong_max_count}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>댓글 가능 개수</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="daet_auth_count" th:value="${data.daet_auth_count}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>댓글 최대 개수</th>
+								<td>
+									<input type="number" class="form-control form-control-user" name="daet_max_count" th:value="${data.daet_max_count}"/>
+								</td>
+							</tr>		
+							<tr class="tmp_hidden">
+								<th>작업 예약 시각</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="job_reserv_time" th:value="${data.job_reserv_time}"/>
+								</td>
+							</tr>		
+							<tr class="tmp_hidden">
+								<th>지정pcno</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="pc_no" th:value="${data.pc_no}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>사용시작일</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="start_date" th:value="${data.start_date}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>최대사용일자</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="auth_date" th:value="${data.auth_date}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>서이추메시지</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="seo_messages" th:value="${data.seo_messages}"/>
+								</td>
+							</tr>		
+							<tr>
+								<th>댓글메시지</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="daet_messages" th:value="${data.daet_messages}"/>
+								</td>
+							</tr>		
+							
+							<tr>
+								<th>네이버 아이디</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="naver_id" th:value="${data.naver_id}"/>
+								</td>
+							</tr>
+							
+							<tr>
+								<th>네이버 비밀번호</th>
+								<td>
+									<input type="text" class="form-control form-control-user" name="naver_pwd" th:value="${data.naver_pwd}"/>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+	                  <button type="submit" class="btn btn-primary btn-user btn-block">
+	                  	저장
+	                  </button>
+	                  <th:block th:if="${data.naver_id != null and data.naver_pwd != null and data.auth_request != 'YES' }">
+		                  <a class="btn btn-primary btn-user btn-block" th:if="${data.naver_id != null }" style="color: white;"
+		                  	th:href="@{/admin/member/manage/auth_request/}+${webMember.member_no}+'/'+${data.ni_idx}"
+		                  >
+		                  	인증요청
+		                  </a>
+	                  </th:block>
+	                  <th:block th:if="${data.naver_id != null and data.naver_pwd != null and data.auth_request == 'YES' }">
+	                  	<a class="btn btn-primary btn-user btn-block" th:if="${data.naver_id != null }" style="color: white;"
+		                  	th:href="@{/admin/member/manage/cancle_auth_request/}+${webMember.member_no}+'/'+${data.ni_idx}"
+		                  >
+		                  	인증요청취소
+		                  </a>
+	                  </th:block>
+	            </form>
+	          </div>
+	        </div>
+	
+	      </div>
+	    </th:block>
+    </div>
+</div>
+
+
+<script type="text/javascript" layout:fragment="contents-script">
+
+</script>
+
+</body>
+
+</html>

@@ -1,0 +1,1059 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.nmon.app.web.mapper.WebDataMapper">
+
+    <select id="test" resultType="string">
+        SELECT 1
+    </select>
+
+
+	<select id="findLoginJob" resultType="WebNaverInfo">
+        select * from WebNaverInfo where 
+        auth_request='YES'
+        and naver_id != ''
+        and naver_pwd != ''
+    </select>
+    <select id="findOtherJob" resultType="WebNaverInfo">
+        select a.* from WebNaverInfo a 
+        left join WebMember b on b.member_no = a.member_no
+        where 
+        1=1
+		and now() >= str_to_date( concat( date_format(now(), '%Y-%m-%d'),' ' , a.job_reserv_time, ':00'), '%Y-%m-%d %H:%i:%s')
+		and a.complete_state='COMPLETE'
+		and a.auth_request != 'YES'
+		and max_try_count > ifnull( ( select try_count from WebJobResult where ni_idx = a.ni_idx and job_date = date_format(now(), '%Y-%m-%d') ), 0) 
+		and a.naver_id != ''
+		and a.naver_pwd != ''
+		AND 
+		(
+			( 
+				now() > a.start_date_seo AND a.auth_date_seo > NOW() AND a.seo_onoff = 'ON' 
+				AND ( ( a.seo_memo_random = 0 and a.seo_messages != '' ) OR ( a.seo_memo_random = 1 AND (SELECT COUNT(*) FROM WebSeoMemo where member_no=b.member_no AND use_yn=1)>0) )
+				and ( select count(*) from WebNaverKeyword where ni_idx = a.ni_idx ) > 0
+			)
+		or		
+			( 
+				now() > a.start_date_daet AND a.auth_date_daet > NOW() and a.daet_onoff = 'ON' 
+				AND ( ( a.daet_memo_random = 0 and a.daet_messages != '') OR ( a.daet_memo_random = 1 AND (SELECT COUNT(*) FROM WebDaetMemo where member_no=b.member_no AND use_yn=1)>0) )
+			)
+		or
+			( now() > a.start_date_gong AND a.auth_date_gong > NOW() AND a.gong_onoff = 'ON' )
+		)
+		and a.start_enable = 1
+		and b.exit_date is NULL
+    </select>
+    
+    
+    
+    <select id="findOtherJobKeyword" resultType="string">
+    	select distinct(keyword_name) from 
+    	WebNaverKeyword
+    	where
+    	state="RESCAN"
+    	order by nk_idx desc
+    </select>
+    
+    <update id="updateKeywordJobRequest" parameterType="map">
+    	update WebNaverKeyword set
+    	state="REQUEST"
+    	where
+    	keyword_name = #{keyword}
+    </update>
+    
+    <sql id="memberWhere">
+    	where
+    	1=1
+    	<if test="member_id != ''">
+    		and a.member_id like concat('%', #{member_id}, '%')
+    	</if>
+    	<if test="email != ''">
+    		and a.email like concat('%', #{email}, '%')
+    	</if>
+    </sql>
+    
+    <select id="memberList" parameterType="map" resultType="WebMember">
+    	SELECT a.member_no,
+		    a.display_name,
+		    a.email,
+		    a.last_login_date,
+		    a.member_id,
+		    a.member_password,
+		    a.phone_number,
+		    a.reg_date,
+		    ( select count(*) from WebNaverInfo where member_no = a.member_no ) n_total_cnt,
+		    ( select count(*) from WebNaverInfo where member_no = a.member_no and ( auth_date_seo > now() or auth_date_gong > now() or auth_date_daet > now() )) n_enable_cnt,
+		    ( select count(*) from WebNaverInfo where member_no = a.member_no and ( now() > auth_date_seo and now() > auth_date_gong and now() > auth_date_daet ) ) n_disable_cnt,
+		    ( select sum(points) from WebPayLog where member_no = a.member_no ) points
+			FROM WebMember a
+			<include refid="memberWhere"></include>
+			order by a.member_no desc
+    </select>
+    <select id="getTotalRemainPoints" parameterType="map" resultType="Long">
+    	
+    	SELECT 
+    		ifnull(sum(b.points), 0) points
+			FROM WebMember a
+			left join WebPayLog b on b.member_no = a.member_no
+			<include refid="memberWhere"></include>
+    </select>
+    
+    <select id="memberCount" parameterType="map" resultType="int">
+    	SELECT count(*) cnt
+			FROM WebMember a
+			<include refid="memberWhere"></include>
+    </select>
+    <select id="memberCountEnable" parameterType="map" resultType="int">
+    	SELECT count(*) cnt
+			FROM WebMember a
+			<include refid="memberWhere"></include>
+			and 
+				a.auth_date > now()
+				<!-- 
+			(
+				a.auth_date_seo > now() or a.auth_date_gong > now() or a.auth_date_daet > now()
+			)
+				 -->
+    </select>
+    <select id="memberCountDisable" parameterType="map" resultType="int">
+    	SELECT count(*) cnt
+			FROM WebMember a
+			<include refid="memberWhere"></include>
+			and
+			now() > a.auth_date
+			<!-- 
+			(
+				now() > a.auth_date_seo and now() > a.auth_date_gong and now() > a.auth_date_daet
+			)
+			 -->
+    </select>
+    
+    
+    
+    <resultMap type="WebJobResult" id="WebJobResultMap">
+    	<id column="jr_idx" property="jr_idx" jdbcType="BIGINT"/>
+    	<result column="seo_state" property="seo_state" jdbcType="VARCHAR"/>
+    	<result column="seo_start_date" property="seo_start_date" jdbcType="DATE"/>
+    	<result column="seo_end_date" property="seo_end_date" jdbcType="DATE"/>
+    	<result column="seo_max_count" property="seo_max_count" jdbcType="INTEGER"/>
+    	<result column="seo_success_count" property="seo_success_count" jdbcType="INTEGER"/>
+    	<result column="gong_state" property="gong_state" jdbcType="VARCHAR"/>
+    	<result column="gong_start_date" property="gong_start_date" jdbcType="DATE"/>
+    	<result column="gong_end_date" property="gong_end_date" jdbcType="DATE"/>
+    	<result column="gong_max_count" property="gong_max_count" jdbcType="INTEGER"/>
+    	<result column="gong_success_count" property="gong_success_count" jdbcType="INTEGER"/>
+    	<result column="daet_state" property="daet_state" jdbcType="VARCHAR"/>
+    	<result column="daet_start_date" property="daet_start_date" jdbcType="DATE"/>
+    	<result column="daet_end_date" property="daet_end_date" jdbcType="DATE"/>
+    	<result column="daet_max_count" property="daet_max_count" jdbcType="INTEGER"/>
+    	<result column="daet_success_count" property="daet_success_count" jdbcType="INTEGER"/>
+    	<result column="job_date" property="job_date" jdbcType="DATE"/>
+    	<result column="ni_idx" property="ni_idx" jdbcType="BIGINT"/>
+    	<result column="try_count" property="try_count" jdbcType="INTEGER"/>
+    	
+    	<result column="total_result_state" property="total_result_state" jdbcType="VARCHAR" />
+    	<result column="seo_result_state" property="seo_result_state" jdbcType="VARCHAR" />
+    	<result column="gong_result_state" property="gong_result_state" jdbcType="VARCHAR" />
+    	<result column="daet_result_state" property="daet_result_state" jdbcType="VARCHAR" />
+    	
+    	<association property="webNaverInfo" column="ni_idx" javaType="WebNaverInfo">
+			<id column="ni_idx" property="ni_idx" jdbcType="BIGINT"/>
+			<result column="auth_date_seo" property="auth_date_seo" jdbcType="DATE"/>
+			<result column="auth_date_gong" property="auth_date_gong" jdbcType="DATE"/>
+			<result column="auth_date_daet" property="auth_date_daet" jdbcType="DATE"/>
+			<result column="auth_request" property="auth_request" jdbcType="VARCHAR"/>
+			<result column="complete_date" property="complete_date" jdbcType="DATE"/>
+			<result column="complete_state" property="complete_state" jdbcType="VARCHAR"/>
+			<result column="daet_auth_count" property="daet_auth_count" jdbcType="INTEGER"/>
+			<result column="daet_max_count2" property="daet_max_count" jdbcType="INTEGER"/>
+			<result column="daet_messages" property="daet_messages" jdbcType="VARCHAR"/>
+			<result column="daet_onoff" property="daet_onoff" jdbcType="VARCHAR"/>
+			<result column="gong_auth_count" property="gong_auth_count" jdbcType="INTEGER"/>
+			<result column="gong_daet_auth" property="gong_daet_auth" jdbcType="VARCHAR"/>
+			<result column="gong_max_count2" property="gong_max_count" jdbcType="INTEGER"/>
+			<result column="gong_onoff" property="gong_onoff" jdbcType="VARCHAR"/>
+			<result column="job_reserv_time" property="job_reserv_time" jdbcType="VARCHAR"/>
+			<result column="keyword_count" property="keyword_count" jdbcType="INTEGER"/>
+			<result column="login_confirm_state" property="login_confirm_state" jdbcType="VARCHAR"/>
+			<result column="max_try_count" property="max_try_count" jdbcType="INTEGER"/>
+			<result column="member_no" property="member_no" jdbcType="BIGINT"/>
+			<result column="naver_id" property="naver_id" jdbcType="VARCHAR"/>
+			<result column="naver_pwd" property="naver_pwd" jdbcType="VARCHAR"/>
+			<result column="new_post_group_no" property="new_post_group_no" jdbcType="VARCHAR"/>
+			<result column="new_post_nb_option" property="new_post_nb_option" jdbcType="VARCHAR"/>
+			<result column="pc_no" property="pc_no" jdbcType="BIGINT"/>
+			<result column="seo_auth" property="seo_auth" jdbcType="VARCHAR"/>
+			<result column="seo_auth_count" property="seo_auth_count" jdbcType="INTEGER"/>
+			<result column="seo_max_count2" property="seo_max_count" jdbcType="INTEGER"/>
+			<result column="seo_messages" property="seo_messages" jdbcType="VARCHAR"/>
+			<result column="seo_onoff" property="seo_onoff" jdbcType="VARCHAR"/>
+			<result column="start_date_seo" property="start_date_seo" jdbcType="DATE"/>
+			<result column="start_date_gong" property="start_date_gong" jdbcType="DATE"/>
+			<result column="start_date_daet" property="start_date_daet" jdbcType="DATE"/>
+			<result column="id_fixed" property="id_fixed" jdbcType="BOOLEAN"/>
+			<result column="authing" property="authing" jdbcType="BOOLEAN"/>
+			<result column="last_update" property="last_update" jdbcType="DATE"/>
+			<result column="start_enable" property="start_enable" jdbcType="BOOLEAN"/>
+			<result column="seo_enable_yn" property="seo_enable_yn" jdbcType="BOOLEAN"/>
+			<result column="gong_enable_yn" property="gong_enable_yn" jdbcType="BOOLEAN"/>
+			<result column="daet_enable_yn" property="daet_enable_yn" jdbcType="BOOLEAN"/>
+    		<association property="webMember" column="member_no" javaType="WebMember">
+    			<id column="member_no" property="member_no" jdbcType="BIGINT"/>
+    			<result column="display_name" property="display_name" jdbcType="VARCHAR"/>
+    			<result column="email" property="email" jdbcType="VARCHAR"/>
+    			<result column="last_login_date" property="last_login_date" jdbcType="DATE"/>
+    			<result column="member_id" property="member_id" jdbcType="VARCHAR"/>
+    			<result column="phone_number" property="phone_number" jdbcType="VARCHAR"/>
+    			<result column="reg_date" property="reg_date" jdbcType="DATE"/>
+    			<result column="auth_date" property="auth_date" jdbcType="DATE"/>
+    			<result column="email_auth" property="email_auth" jdbcType="BOOLEAN"/>
+    		</association>
+    	</association>
+		
+		
+	</resultMap>
+    
+
+    
+    
+    <sql id="jobResultWhere">
+    	where
+    	1=1
+    	 <if test="naver_id !=null and naver_id != ''">
+	    	 and b.naver_id like concat('%',#{naver_id},'%')
+    	 </if>
+    	 <if test="member_id !=null and member_id != ''">
+	    	 and c.member_id like concat('%',#{member_id},'%')
+    	 </if>
+    	 <if test="email !=null and email != ''">
+	    	 and c.email like concat('%',#{email},'%')
+    	 </if>
+    	 <if test="display_name !=null and display_name != ''">
+	    	 and c.display_name like concat('%',#{display_name},'%')
+    	 </if>
+    </sql>
+    
+    <select id="listJobResult" parameterType="map" resultMap="WebJobResultMap">
+    	select 
+    		(
+				case
+				when rr.jr_idx = null
+				then 'black'
+				when rr.jr_idx is not null and ( ( rr.seo_enable_yn = 1 and rr.seo_result_state = 'yellow' ) or ( rr.gong_enable_yn = 1 and rr.gong_result_state = 'yellow' ) or ( rr.daet_enable_yn = 1 and rr.daet_result_state = 'yellow' ) )
+				then 'yellow'
+				when rr.jr_idx is not null and ( ( rr.seo_result_state = 'green' or rr.seo_result_state = 'white' ) and ( rr.gong_result_state = 'green' or rr.gong_result_state = 'white' ) and ( rr.daet_result_state = 'green' or rr.daet_result_state = 'white' ) )
+				then 'green'
+				when rr.jr_idx is not null and ( ( rr.seo_enable_yn = 1 and rr.seo_result_state = 'red' ) or ( rr.gong_enable_yn = 1 and rr.gong_result_state = 'red' ) or ( rr.daet_enable_yn = 1 and rr.daet_result_state = 'red' ) )
+				then 'red'
+				else 'empty'
+                end
+			) total_result_state
+    		,rr.*
+    	from
+    	(
+	    	SELECT 
+	    		(
+					case
+		            when r.seo_enable_yn = 0
+		            then 'white'
+		            when r.seo_enable_yn = 1 and r.seo_state = 'PROCEEDING'
+		            then 'yellow'
+		            when r.seo_enable_yn = 1 and r.seo_state = 'COMPLETE' and r.seo_max_count = r.seo_success_count
+		            then 'green'
+		            when r.seo_enable_yn = 1 and r.seo_state = 'COMPLETE' and r.seo_max_count != r.seo_success_count
+		            then 'red'
+		            else ''
+		            end
+		        ) seo_result_state
+		        , (
+					case
+		            when r.gong_enable_yn = 0
+		            then 'white'
+		            when r.gong_enable_yn = 1 and r.gong_state = 'PROCEEDING'
+		            then 'yellow'
+		            when r.gong_enable_yn = 1 and r.gong_state = 'COMPLETE' and r.gong_max_count = r.gong_success_count
+		            then 'green'
+		            when r.gong_enable_yn = 1 and r.gong_state = 'COMPLETE' and r.gong_max_count != r.gong_success_count
+		            then 'red'
+		            else ''
+		            end
+		        ) gong_result_state
+		        , (
+					case
+		            when r.daet_enable_yn = 0
+		            then 'white'
+		            when r.daet_enable_yn = 1 and r.daet_state = 'PROCEEDING'
+		            then 'yellow'
+		            when r.daet_enable_yn = 1 and r.daet_state = 'COMPLETE' and r.daet_max_count = r.daet_success_count
+		            then 'green'
+		            when r.daet_enable_yn = 1 and r.daet_state = 'COMPLETE' and r.daet_max_count != r.daet_success_count
+		            then 'red'
+		            else ''
+		            end
+		        ) daet_result_state
+		        , r.*
+	    	 from
+	    	(
+		    	SELECT 
+		    		a.jr_idx,a.seo_state,a.seo_start_date,a.seo_end_date,a.seo_max_count,a.seo_success_count,a.gong_state,a.gong_start_date,a.gong_end_date,a.gong_max_count,a.gong_success_count,a.daet_state,a.daet_start_date,a.daet_end_date,a.daet_max_count,a.daet_success_count,a.job_date,a.try_count
+					,b.ni_idx,b.auth_date_seo,b.auth_date_gong,b.auth_date_daet,b.auth_request,b.complete_date,b.complete_state,b.daet_auth_count,b.daet_max_count daet_max_count2,b.daet_messages,b.daet_onoff,b.gong_auth_count,b.gong_daet_auth,b.gong_max_count gong_max_count2,b.gong_onoff,b.job_reserv_time,b.keyword_count,b.login_confirm_state,b.max_try_count,b.naver_id,b.naver_pwd,b.new_post_group_no,b.new_post_nb_option,b.pc_no,b.seo_auth,b.seo_auth_count,b.seo_max_count seo_max_count2,b.seo_messages,b.seo_onoff,b.start_date_seo,b.start_date_gong,b.start_date_daet, b.id_fixed,b.authing, b.last_update, b.start_enable
+					,(
+						case
+						<!-- 
+						when now() > b.start_date_seo AND b.auth_date_seo > NOW()
+						 -->
+						when #{day} between str_to_date( b.start_date_seo, '%Y-%m-%d') and str_to_date( b.auth_date_seo, '%Y-%m-%d')
+						then 1
+						else 0
+						end
+					) seo_enable_yn
+					,(
+						case
+						<!-- 
+						when now() > b.start_date_gong AND b.auth_date_gong > NOW()
+						 -->
+						when #{day} between str_to_date( b.start_date_gong, '%Y-%m-%d') and str_to_date( b.auth_date_gong, '%Y-%m-%d')
+						then 1
+						else 0
+						end
+					) gong_enable_yn
+					,(
+						case
+						when #{day} between str_to_date( b.start_date_daet, '%Y-%m-%d') and str_to_date( b.auth_date_daet, '%Y-%m-%d')
+						<!-- 
+						str_to_date( concat( date_format(now(), '%Y-%m-%d'),' ' , a.job_reserv_time, ':00'), '%Y-%m-%d %H:%i:%s')
+						when now() > b.start_date_daet AND b.auth_date_daet > str_to_date( concat(#{day},' 23:59:59'), '%Y-%m-%d %H:%i:%s')
+						 -->
+						then 1
+						else 0
+						end
+					) daet_enable_yn
+					,c.member_no,display_name,c.email,c.last_login_date,c.member_id,c.member_password,c.phone_number,c.reg_date,c.auth_date,c.email_auth,c.email_auth_key
+					FROM WebNaverInfo b 
+					left join WebJobResult a on a.ni_idx = b.ni_idx and a.job_date=#{day}
+					left join WebMember c on c.member_no = b.member_no
+					<include refid="jobResultWhere"></include>
+					order by a.jr_idx desc, b.ni_idx desc 
+					limit #{paging.offset}, #{paging.recordsPerPage}
+				) r
+			) rr
+    </select>
+    
+    <select id="countJobResult" parameterType="map" resultType="int">
+    	SELECT count(*) cnt
+			FROM WebNaverInfo b 
+			left join WebJobResult a on a.ni_idx = b.ni_idx and a.job_date=#{day}
+			left join WebMember c on c.member_no = b.member_no
+			<include refid="jobResultWhere"></include>
+    </select>
+    
+    <select id="countNotice" parameterType="map" resultType="int">
+		SELECT
+		count(*) cnt
+		FROM WebBoardNotice a
+		<!-- where a.use_yn=1  -->
+	</select>
+	<select id="getListWebBoardNotice" parameterType="map" resultType="WebBoardNotice">
+		SELECT
+		a.*
+		FROM WebBoardNotice a
+		<!-- where a.use_yn=1  -->
+		order by a.board_no desc
+		limit #{paging.offset}, #{paging.recordsPerPage}
+	</select>
+
+	
+	<!-- 
+	<resultMap type="WebDepositSchedule" id="WebDepositScheduleMap">
+    	<id column="ds_idx" property="ds_idx" jdbcType="BIGINT"/>
+    	<result column="depositor_name" property="depositor_name" jdbcType="VARCHAR"/>
+    	<result column="bank_name" property="bank_name" jdbcType="VARCHAR"/>
+    	<result column="expected_deposit" property="expected_deposit" jdbcType="BIGINT"/>
+    	<result column="charge" property="charge" jdbcType="BIGINT"/>
+    	<result column="expected_date" property="expected_date" jdbcType="DATE"/>
+    	<result column="state" property="state" jdbcType="VARCHAR"/>
+    	
+    	
+   		<association property="webMember" column="member_no" javaType="WebMember">
+   			<id column="member_no" property="member_no" jdbcType="BIGINT"/>
+   			<result column="display_name" property="display_name" jdbcType="VARCHAR"/>
+   			<result column="email" property="email" jdbcType="VARCHAR"/>
+   			<result column="last_login_date" property="last_login_date" jdbcType="DATE"/>
+   			<result column="member_id" property="member_id" jdbcType="VARCHAR"/>
+   			<result column="phone_number" property="phone_number" jdbcType="VARCHAR"/>
+   			<result column="auth_date" property="auth_date" jdbcType="DATE"/>
+   			<result column="email_auth" property="email_auth" jdbcType="BOOLEAN"/>
+   		</association>
+		
+		
+	</resultMap>
+	
+	<sql id="where_WebDepositSchedule">
+		where
+		1=1
+		and date_format(a.expected_date, '%Y-%m-%d') = date_format(now(), '%Y-%m-%d')
+		
+	</sql>
+	
+	<select id="countWebDepositSchedule" parameterType="map" resultType="int">
+		SELECT
+		count(*) cnt
+		FROM WebDepositSchedule a
+		left join WebMember b on b.member_no = a.member_no
+		<include refid="where_WebDepositSchedule"></include>
+	</select>
+	<select id="listWebDepositSchedule" parameterType="map" resultMap="WebDepositScheduleMap">
+		SELECT
+		a.*
+		,b.display_name,b.email,b.last_login_date,b.member_id,b.member_password,b.phone_number,b.reg_date,b.auth_date,b.email_auth,b.email_auth_key
+		FROM WebDepositSchedule a
+		left join WebMember b on b.member_no = a.member_no
+		<include refid="where_WebDepositSchedule"></include>
+		order by a.ds_idx desc
+		limit #{paging.offset}, #{paging.recordsPerPage}
+	</select>
+	
+	 -->
+	
+	<resultMap type="WebDepositLog" id="WebDepositLogMap">
+    	<id column="dl_idx" property="dl_idx" jdbcType="BIGINT"/>
+    	<result column="post_time" property="post_time" jdbcType="VARCHAR"/>
+    	<result column="post_date" property="post_date" jdbcType="DATE"/>
+    	<result column="complete_date" property="complete_date" jdbcType="DATE"/>
+    	<result column="title" property="title" jdbcType="VARCHAR"/>
+    	<result column="contents" property="contents" jdbcType="VARCHAR"/>
+    	<result column="state" property="state" jdbcType="VARCHAR"/>
+    	<result column="depositor_name" property="depositor_name" jdbcType="VARCHAR"/>
+    	<result column="deposit_price" property="deposit_price" jdbcType="BIGINT"/>
+    	<result column="note" property="note" jdbcType="VARCHAR"/>
+    	<result column="unit_state" property="unit_state" jdbcType="VARCHAR"/>
+    	<result column="max_point_state" property="max_point_state" jdbcType="VARCHAR"/>
+		
+   		<association property="webMember" column="member_no3" javaType="WebMember">
+   			<id column="member_no3" property="member_no" jdbcType="BIGINT"/>
+   			<result column="display_name3" property="display_name" jdbcType="VARCHAR"/>
+   			<result column="email3" property="email" jdbcType="VARCHAR"/>
+   			<result column="last_login_date3" property="last_login_date" jdbcType="DATE"/>
+   			<result column="member_id3" property="member_id" jdbcType="VARCHAR"/>
+   			<result column="phone_number3" property="phone_number" jdbcType="VARCHAR"/>
+   			<result column="auth_date3" property="auth_date" jdbcType="DATE"/>
+   			<result column="email_auth3" property="email_auth" jdbcType="BOOLEAN"/>
+   		</association>
+   		
+   		<collection property="webDepositLogDetails" ofType="WebDepositLogDetail">
+   			<id column="dld_idx4" property="dld_idx" jdbcType="BIGINT"/>
+   			<result column="process_price4" property="process_price" jdbcType="BIGINT"/>
+   			<result column="commission4" property="commission" jdbcType="BIGINT"/>
+   			<result column="process_type4" property="process_type" jdbcType="VARCHAR"/>
+   			<result column="process_date4" property="process_date" jdbcType="DATE"/>
+   			<result column="note4" property="note" jdbcType="VARCHAR"/>
+   		</collection>
+	</resultMap>
+	
+	<sql id="where_WebDepositLog">
+		where
+		1=1
+		<if test="from != ''">
+			and a.post_date <![CDATA[ >= ]]> str_to_date( concat(#{from},' 00:00:00'), '%Y-%m-%d %H:%i:%s')
+		</if>
+		<if test="to != ''">
+			and a.post_date <![CDATA[ <= ]]> str_to_date( concat(#{to},' 23:59:59'), '%Y-%m-%d %H:%i:%s')
+		</if>
+		<if test="member_id != ''">
+			and d.member_id like concat('%',#{member_id},'%')
+		</if>
+		<if test="display_name_match != ''">
+			<if test="display_name_match == 'yes'">
+				and a.member_no is not null
+			</if>
+			<if test="display_name_match == 'no'">
+				and a.member_no is null
+			</if>
+		</if>
+		<if test="unit_match != ''">
+			<if test="unit_match == 'yes'">
+				and a.unit_state = 'MATCH'
+			</if>
+			<if test="unit_match == 'no'">
+				and a.unit_state = 'MISMATCH'
+			</if>
+		</if>
+		<if test="point_over != ''">
+			<if test="point_over == 'yes'">
+				and a.max_point_state = 'OVER'
+			</if>
+			<if test="point_over == 'no'">
+				and a.max_point_state = 'NOT_OVER'
+			</if>
+		</if>
+		<if test="complete != ''">
+			<if test="complete == 'yes'">
+				and a.state = 'COMPLETE'
+			</if>
+			<if test="complete == 'no'">
+				and a.state != 'COMPLETE'
+			</if>
+		</if>
+		
+	</sql>
+	
+	<select id="countWebDepositLog" parameterType="map" resultType="int">
+		SELECT
+		count(*) cnt
+		FROM WebDepositLog a
+		left join WebMember d on d.member_no = a.member_no
+		<include refid="where_WebDepositLog"></include>
+	</select>
+	<select id="listWebDepositLog" parameterType="map" resultMap="WebDepositLogMap">
+		SELECT 
+			a.dl_idx,
+		    a.contents,
+		    a.post_time,
+		    a.state,
+		    a.title,
+		    a.deposit_price,
+		    a.depositor_name,
+		    a.post_date,
+		    a.note,
+			a.unit_state,
+			a.max_point_state,
+			a.complete_date,
+
+		    
+		    d.member_no member_no3,
+		    d.display_name display_name3,
+		    d.email email3,
+		    d.last_login_date last_login_date3,
+		    d.member_id member_id3,
+		    d.member_password member_password3,
+		    d.phone_number phone_number3,
+		    d.reg_date reg_date3,
+		    d.auth_date auth_date3,
+		    d.email_auth email_auth3,
+		    d.email_auth_key email_auth_key3,
+		    d.exit_date exit_date3,
+		    d.token token3,
+		    
+		    e.dld_idx dld_idx4,
+			e.process_price process_price4,
+			e.commission commission4,
+			e.process_type process_type4,
+			e.process_date process_date4,
+			e.note note4
+		
+		FROM WebDepositLog a
+		left join WebMember d on d.member_no = a.member_no
+		left join WebDepositLogDetail e on e.dl_idx = a.dl_idx
+		<include refid="where_WebDepositLog"></include>
+		order by a.dl_idx desc
+		limit #{paging.offset}, #{paging.recordsPerPage}
+	</select>
+	
+	
+	<resultMap type="WebPayLog" id="WebPayLogMap">
+    	<id column="pl_idx" property="pl_idx" jdbcType="BIGINT"/>
+		<result column="messages" property="messages" jdbcType="VARCHAR"/>
+    	<result column="ni_idx" property="ni_idx" jdbcType="BIGINT"/>
+    	<result column="points" property="points" jdbcType="BIGINT"/>
+    	<result column="reg_date" property="reg_date" jdbcType="DATE"/>
+    	
+   		<association property="webMember" column="member_no" javaType="WebMember">
+   			<id column="member_no" property="member_no" jdbcType="BIGINT"/>
+   			<result column="display_name" property="display_name" jdbcType="VARCHAR"/>
+   			<result column="email" property="email" jdbcType="VARCHAR"/>
+   			<result column="last_login_date" property="last_login_date" jdbcType="DATE"/>
+   			<result column="member_id" property="member_id" jdbcType="VARCHAR"/>
+   			<result column="phone_number" property="phone_number" jdbcType="VARCHAR"/>
+   			<result column="auth_date" property="auth_date" jdbcType="DATE"/>
+   			<result column="email_auth" property="email_auth" jdbcType="BOOLEAN"/>
+   		</association>
+   		<association property="webNaverInfo" column="ni_idx" javaType="WebNaverInfo">
+   			<id column="ni_idx" property="ni_idx" jdbcType="BIGINT"/>
+   			<result column="naver_id" property="naver_id" jdbcType="VARCHAR"/>
+   		</association>
+	
+	
+	</resultMap>
+	
+	<sql id="where_WebPayLog">
+		where
+		1=1
+		<if test="from != ''">
+			and a.reg_date <![CDATA[ >= ]]> str_to_date( concat(#{from},' 00:00:00'), '%Y-%m-%d %H:%i:%s')
+		</if>
+		<if test="to != ''">
+			and a.reg_date <![CDATA[ <= ]]> str_to_date( concat(#{to},' 23:59:59'), '%Y-%m-%d %H:%i:%s')
+		</if>
+		<if test="member_id != ''">
+			and b.member_id like concat('%',#{member_id},'%')
+		</if>
+		<if test="naver_id != ''">
+			and c.naver_id like concat('%',#{naver_id},'%')
+		</if>
+	</sql>
+	
+	<select id="countWebPayLog" parameterType="map" resultType="int">
+		SELECT
+		count(*) cnt
+		FROM WebPayLog a
+		left join WebMember b on b.member_no = a.member_no
+		left join WebNaverInfo c on c.ni_idx = a.ni_idx
+		<include refid="where_WebPayLog"></include>
+	</select>
+	<select id="listWebPayLog" parameterType="map" resultMap="WebPayLogMap">
+		SELECT
+		a.pl_idx,
+	    a.messages,
+	    a.ni_idx,
+	    a.member_no,
+	    a.pay_type,
+	    a.points,
+	    a.reg_date,
+	    a.dl_idx,
+	    a.pp_idx,
+	    a.rr_idx,
+	    b.member_no,display_name,b.email,b.last_login_date,b.member_id,b.member_password,b.phone_number,b.auth_date,b.email_auth,b.email_auth_key
+	    , c.naver_id
+		FROM WebPayLog a
+		left join WebMember b on b.member_no = a.member_no
+		left join WebNaverInfo c on c.ni_idx = a.ni_idx
+		<include refid="where_WebPayLog"></include>
+		order by a.pl_idx desc
+		limit #{paging.offset}, #{paging.recordsPerPage}
+	</select>
+	
+<!-- 
+	<update id="updateWebDepositScheduleState">
+		update WebDepositSchedule set
+		state = 'EXCESS'
+		where
+		state = 'WAITING'
+		AND expected_date <![CDATA[ < ]]> now()
+	</update>
+ -->	
+	<update id="updateWebRefundRequestState">
+		update WebRefundRequest set
+		refund_state = 'EXCESS'
+		where
+		refund_state = 'REQUEST'
+		AND date_add(refund_date, interval 3 day) <![CDATA[ < ]]> now()
+	</update>
+	
+	<sql id="where_WebRefundRequest">
+		where
+		1=1
+		<if test="refund_state != ''">
+			and a.refund_state = #{refund_state}
+		</if>
+		<if test="member_id != ''">
+			and b.member_id like concat('%',#{member_id},'%')
+		</if>
+		<if test="display_name != ''">
+			and b.display_name like concat('%',#{display_name},'%')
+		</if>
+	</sql>
+	
+	<select id="countWebRefundRequest" parameterType="map" resultType="int">
+		SELECT
+		count(*) cnt
+		FROM WebRefundRequest a
+		left join WebMember b on b.member_no = a.member_no
+		<include refid="where_WebRefundRequest"></include>
+	</select>
+	<select id="listWebRefundRequest" parameterType="map" resultMap="WebRefundRequestMap">
+		SELECT
+		a.rr_idx,
+	    a.member_no,
+	    a.phone_number,
+	    a.pl_idx,
+	    a.refund_account_name,
+	    a.refund_account_number,
+	    a.refund_bank,
+	    a.refund_complete_date,
+	    a.refund_date,
+	    a.refund_point,
+	    a.refund_state,
+	    a.note,
+	    b.display_name,
+	    b.email,
+	    b.last_login_date,
+	    b.member_id,
+	    b.phone_number,
+	    b.reg_date,
+	    b.auth_date,
+	    b.email_auth,
+	    b.email_auth_key,
+	    b.exit_date,
+	    b.token,
+	    (select sum(points) from WebPayLog where member_no = a.member_no) points
+		FROM WebRefundRequest a
+		left join WebMember b on b.member_no = a.member_no
+		<include refid="where_WebRefundRequest"></include>
+		order by a.rr_idx desc
+		limit #{paging.offset}, #{paging.recordsPerPage}
+	</select>
+	
+	<resultMap type="WebRefundRequest" id="WebRefundRequestMap">
+    	<id column="rr_idx" property="rr_idx" jdbcType="BIGINT"/>
+    	<result column="member_no" property="member_no" jdbcType="BIGINT"/>
+    	<result column="phone_number" property="phone_number" jdbcType="VARCHAR"/>
+    	<result column="pl_idx" property="pl_idx" jdbcType="BIGINT"/>
+    	<result column="refund_account_name" property="refund_account_name" jdbcType="VARCHAR"/>
+    	<result column="refund_account_number" property="refund_account_number" jdbcType="VARCHAR"/>
+    	<result column="refund_bank" property="refund_bank" jdbcType="VARCHAR"/>
+    	<result column="refund_complete_date" property="refund_complete_date" jdbcType="DATE"/>
+    	<result column="refund_date" property="refund_date" jdbcType="DATE"/>
+    	<result column="refund_point" property="refund_point" jdbcType="BIGINT"/>
+    	<result column="refund_state" property="refund_state" jdbcType="VARCHAR"/>
+    	<result column="note" property="note" jdbcType="VARCHAR"/>
+    	<association property="webMember" column="member_no" javaType="WebMember">
+   			<id column="member_no" property="member_no" jdbcType="BIGINT"/>
+   			<result column="display_name" property="display_name" jdbcType="VARCHAR"/>
+   			<result column="email" property="email" jdbcType="VARCHAR"/>
+   			<result column="last_login_date" property="last_login_date" jdbcType="DATE"/>
+   			<result column="member_id" property="member_id" jdbcType="VARCHAR"/>
+   			<result column="phone_number" property="phone_number" jdbcType="VARCHAR"/>
+   			<result column="reg_date" property="reg_date" jdbcType="DATE"/>
+   			<result column="auth_date" property="auth_date" jdbcType="DATE"/>
+   			<result column="email_auth" property="email_auth" jdbcType="BOOLEAN"/>
+   			<result column="points" property="points" jdbcType="BIGINT"/>
+   		</association>
+	</resultMap>
+	
+	<select id="sumMemberPoints" parameterType="map" resultType="long">
+		SELECT ifnull(sum(a.points),0) points FROM WebPayLog a WHERE a.member_no = #{member_no}
+	</select>
+	
+	<update id="updateKeywordAlready" parameterType="map">
+		update WebNaverKeyword set
+		state = 'COMPLETE'
+		where
+		keyword_name = #{keyword}
+	</update>
+	
+	
+	<resultMap type="WebJobLog" id="WebJobLogMap">
+    	<id column="jl_idx" property="jl_idx" jdbcType="BIGINT"/>
+		<result column="messages" property="messages" jdbcType="VARCHAR"/>
+		<result column="job_type" property="job_type" jdbcType="VARCHAR"/>
+    	<result column="ni_idx" property="ni_idx" jdbcType="BIGINT"/>
+    	<result column="job_idx" property="job_idx" jdbcType="BIGINT"/>
+    	<result column="reg_date" property="reg_date" jdbcType="DATE"/>
+		<result column="pc_name" property="pc_name" jdbcType="VARCHAR"/>
+		<result column="err_messages" property="err_messages" jdbcType="VARCHAR"/>
+    	
+   		<association property="webNaverInfo" column="ni_idx" javaType="WebNaverInfo">
+			<id column="ni_idx" property="ni_idx" jdbcType="BIGINT"/>
+			<result column="auth_date_seo" property="auth_date_seo" jdbcType="DATE"/>
+			<result column="auth_date_gong" property="auth_date_gong" jdbcType="DATE"/>
+			<result column="auth_date_daet" property="auth_date_daet" jdbcType="DATE"/>
+			<result column="auth_request" property="auth_request" jdbcType="VARCHAR"/>
+			<result column="complete_date" property="complete_date" jdbcType="DATE"/>
+			<result column="complete_state" property="complete_state" jdbcType="VARCHAR"/>
+			<result column="daet_auth_count" property="daet_auth_count" jdbcType="INTEGER"/>
+			<result column="daet_max_count" property="daet_max_count" jdbcType="INTEGER"/>
+			<result column="daet_messages" property="daet_messages" jdbcType="VARCHAR"/>
+			<result column="daet_onoff" property="daet_onoff" jdbcType="VARCHAR"/>
+			<result column="gong_auth_count" property="gong_auth_count" jdbcType="INTEGER"/>
+			<result column="gong_daet_auth" property="gong_daet_auth" jdbcType="VARCHAR"/>
+			<result column="gong_max_count" property="gong_max_count" jdbcType="INTEGER"/>
+			<result column="gong_onoff" property="gong_onoff" jdbcType="VARCHAR"/>
+			<result column="job_reserv_time" property="job_reserv_time" jdbcType="VARCHAR"/>
+			<result column="keyword_count" property="keyword_count" jdbcType="INTEGER"/>
+			<result column="login_confirm_state" property="login_confirm_state" jdbcType="VARCHAR"/>
+			<result column="max_try_count" property="max_try_count" jdbcType="INTEGER"/>
+			<result column="member_no" property="member_no" jdbcType="BIGINT"/>
+			<result column="naver_id" property="naver_id" jdbcType="VARCHAR"/>
+			<result column="naver_pwd" property="naver_pwd" jdbcType="VARCHAR"/>
+			<result column="new_post_group_no" property="new_post_group_no" jdbcType="VARCHAR"/>
+			<result column="new_post_nb_option" property="new_post_nb_option" jdbcType="VARCHAR"/>
+			<result column="pc_no" property="pc_no" jdbcType="BIGINT"/>
+			<result column="seo_auth" property="seo_auth" jdbcType="VARCHAR"/>
+			<result column="seo_auth_count" property="seo_auth_count" jdbcType="INTEGER"/>
+			<result column="seo_max_count" property="seo_max_count" jdbcType="INTEGER"/>
+			<result column="seo_messages" property="seo_messages" jdbcType="VARCHAR"/>
+			<result column="seo_onoff" property="seo_onoff" jdbcType="VARCHAR"/>
+			<result column="start_date_seo" property="start_date_seo" jdbcType="DATE"/>
+			<result column="start_date_gong" property="start_date_gong" jdbcType="DATE"/>
+			<result column="start_date_daet" property="start_date_daet" jdbcType="DATE"/>
+			<result column="id_fixed" property="id_fixed" jdbcType="BOOLEAN"/>
+			<result column="authing" property="authing" jdbcType="BOOLEAN"/>
+			<result column="last_update" property="last_update" jdbcType="DATE"/>
+			<result column="start_enable" property="start_enable" jdbcType="BOOLEAN"/>
+    		<association property="webMember" column="member_no" javaType="WebMember">
+    			<id column="member_no" property="member_no" jdbcType="BIGINT"/>
+    			<result column="display_name" property="display_name" jdbcType="VARCHAR"/>
+    			<result column="email" property="email" jdbcType="VARCHAR"/>
+    			<result column="last_login_date" property="last_login_date" jdbcType="DATE"/>
+    			<result column="member_id" property="member_id" jdbcType="VARCHAR"/>
+    			<result column="phone_number" property="phone_number" jdbcType="VARCHAR"/>
+    			<result column="reg_date" property="reg_date" jdbcType="DATE"/>
+    			<result column="auth_date" property="auth_date" jdbcType="DATE"/>
+    			<result column="email_auth" property="email_auth" jdbcType="BOOLEAN"/>
+    		</association>
+    	</association>
+		
+	</resultMap>
+	
+	<sql id="where_WebJobLog">
+		where
+		1=1
+		<if test="member_id != ''">
+			and c.member_id like concat('%',#{member_id},'%')
+		</if>
+		<if test="display_name != ''">
+			and c.display_name like concat('%',#{display_name},'%')
+		</if>
+		<if test="naver_id != ''">
+			and b.naver_id like concat('%',#{naver_id},'%')
+		</if>
+		<if test="from != ''">
+			and a.reg_date <![CDATA[ >= ]]> str_to_date( concat(#{from},' 00:00:00'), '%Y-%m-%d %H:%i:%s')
+		</if>
+		<if test="to != ''">
+			and a.reg_date <![CDATA[ <= ]]> str_to_date( concat(#{to},' 23:59:59'), '%Y-%m-%d %H:%i:%s')
+		</if>
+		<if test="messages != ''">
+			and a.messages like concat('%',#{messages},'%')
+		</if>
+	</sql>
+	
+	<select id="countWebJobLog" parameterType="map" resultType="int">
+		SELECT
+		count(*) cnt
+		FROM WebJobLog a
+		left join WebNaverInfo b on b.ni_idx = a.ni_idx
+		left join WebMember c on c.member_no = b.member_no
+		left join dbnmon_job.RJob d on d.job_idx = a.job_idx
+		left join dbnmon_job.JobPc e on e.pc_no = d.pc_no
+		<include refid="where_WebJobLog"></include>
+	</select>
+	<select id="listWebJobLog" parameterType="map" resultMap="WebJobLogMap">
+		SELECT
+		a.jl_idx,
+	    a.messages,
+	    a.job_type,
+	    a.job_idx,
+	    a.reg_date,
+	    a.err_messages,
+	    
+	    e.pc_name pc_name,
+	    
+	    b.ni_idx,b.auth_date_seo,b.auth_date_gong,b.auth_date_daet,b.auth_request,b.complete_date,b.complete_state,b.daet_auth_count,b.daet_max_count,b.daet_messages,b.daet_onoff,b.gong_auth_count,b.gong_daet_auth,b.gong_max_count,b.gong_onoff,b.job_reserv_time,b.keyword_count,b.login_confirm_state,b.max_try_count,b.naver_id,b.naver_pwd,b.new_post_group_no,b.new_post_nb_option,b.pc_no,b.seo_auth,b.seo_auth_count,b.seo_max_count,b.seo_messages,b.seo_onoff,b.start_date_seo,b.start_date_gong,b.start_date_daet, b.id_fixed,b.authing, b.last_update, b.start_enable,
+	    
+	    c.member_no,c.display_name,c.email,c.last_login_date,c.member_id,c.member_password,c.phone_number,c.auth_date,c.email_auth,c.email_auth_key
+	    
+		FROM WebJobLog a
+		left join WebNaverInfo b on b.ni_idx = a.ni_idx
+		left join WebMember c on c.member_no = b.member_no
+		left join dbnmon_job.RJob d on d.job_idx = a.job_idx
+		left join dbnmon_job.JobPc e on e.pc_no = d.pc_no
+		<include refid="where_WebJobLog"></include>
+		order by a.jl_idx desc
+		limit #{paging.offset}, #{paging.recordsPerPage}
+	</select>
+	
+	<select id="getWebMemberByDisplayName"  parameterType="map" resultType="WebMember">
+		SELECT a.*, ( select sum(points) from WebPayLog where member_no = a.member_no ) points FROM WebMember a WHERE upper(a.display_name) = upper(#{display_name}) limit 1
+	</select>
+	
+	<update id="updateWebDepositLogState" >
+		update WebDepositLog a
+		set a.state = 'COMPLETE'
+		, a.complete_date = now()
+		where
+		a.deposit_price = (select sum(process_price+commission) from WebDepositLogDetail where dl_idx=a.dl_idx)
+	</update>
+	
+	
+	<delete id="deleteNaverNbGroups" parameterType="map">
+    	delete from WebNaverNbGroup where ni_idx = #{ni_idx}
+    </delete>
+    <delete id="deleteNaverNbs" parameterType="map">
+    	delete from WebNaverNb where ni_idx = #{ni_idx}
+    </delete>
+    
+    <update id="resetWebJobResultCount" parameterType="map">
+		update dbnmon.WebJobResult a
+    	set 
+    	a.seo_success_count = ( select count(*) from dbnmon_job.SeoResultDetail where ni_idx=a.ni_idx and job_date = a.job_date and seo_state = 'COMPLETE' )
+    	, a.gong_success_count = ( select count(*) from dbnmon_job.NbNewPost where ni_idx=a.ni_idx and gong_complete_date_ymd = a.job_date and gong_state = 'COMPLETE' )
+    	, a.daet_success_count = ( select count(*) from dbnmon_job.NbNewPost where ni_idx=a.ni_idx and daet_complete_date_ymd = a.job_date and daet_state = 'COMPLETE' )
+    	where
+    	a.jr_idx = #{jr_idx}
+    	<!-- 
+    	a.job_date = date_format(now(), '%Y-%m-%d')
+    	 -->
+    </update>	
+    <update id="updateWebJobResultCount" parameterType="WebJobResult">
+		update WebJobResult a
+    	set 
+    	a.seo_success_count = #{seo_success_count}
+    	, a.gong_success_count = #{gong_success_count}
+    	, a.daet_success_count = #{daet_success_count}
+    	where
+    	a.jr_idx = #{jr_idx}
+    </update>
+    
+    <update id="updateWebNaverInfo" parameterType="WebNaverInfo">
+		UPDATE WebNaverInfo
+		SET
+			auth_request = #{auth_request},
+			complete_date = #{complete_date},
+			complete_state = #{complete_state},
+			daet_auth_count = #{daet_auth_count},
+			daet_max_count = #{daet_max_count},
+			daet_messages = #{daet_messages},
+			daet_onoff = #{daet_onoff},
+			gong_auth_count = #{gong_auth_count},
+			gong_daet_auth = #{gong_daet_auth},
+			gong_max_count = #{gong_max_count},
+			gong_onoff = #{gong_onoff},
+			id_fixed = #{id_fixed},
+			job_reserv_time = #{job_reserv_time},
+			keyword_count = #{keyword_count},
+			login_confirm_state = #{login_confirm_state},
+			max_try_count = #{max_try_count},
+			member_no = #{member_no},
+			naver_id = #{naver_id},
+			naver_pwd = #{naver_pwd},
+			new_post_group_no = #{new_post_group_no},
+			new_post_nb_option = #{new_post_nb_option},
+			pc_no = #{pc_no},
+			seo_auth = #{seo_auth},
+			seo_auth_count = #{seo_auth_count},
+			seo_max_count = #{seo_max_count},
+			seo_messages = #{seo_messages},
+			seo_onoff = #{seo_onoff},
+			authing = #{authing},
+			last_update = #{last_update},
+			start_enable = #{start_enable},
+			daet_memo_random = #{daet_memo_random},
+			seo_memo_random = #{seo_memo_random},
+			auth_date_daet = #{auth_date_daet},
+			auth_date_gong = #{auth_date_gong},
+			auth_date_seo = #{auth_date_seo},
+			start_date_daet = #{start_date_daet},
+			start_date_gong = #{start_date_gong},
+			start_date_seo = #{start_date_seo},
+			group_excess_create_yn = #{group_excess_create_yn},
+			execute_option = #{execute_option},
+			clear_seo_day = #{clear_seo_day}
+		WHERE ni_idx = #{ni_idx}
+	</update>	
+
+	<select id="selectWebNaverInfo" resultType="WebNaverInfo" parameterType="map">
+		select
+			r.ni_idx,r.auth_date_seo,r.auth_date_gong,r.auth_date_daet,r.auth_request,r.complete_date,r.complete_state,r.daet_auth_count,r.daet_max_count,r.daet_messages,r.daet_onoff,r.gong_auth_count,r.gong_daet_auth,r.gong_max_count,r.gong_onoff,r.job_reserv_time,r.keyword_count,r.login_confirm_state,r.max_try_count,r.member_no,r.naver_id,r.naver_pwd,r.new_post_group_no,r.new_post_nb_option,r.pc_no,r.seo_auth,r.seo_auth_count,r.seo_max_count,r.seo_messages,r.seo_onoff,r.start_date_seo,r.start_date_gong,r.start_date_daet,
+			r.id_fixed,r.authing, r.last_update, r.start_enable
+			,r.daet_memo_random, r.seo_memo_random
+			<!-- 
+			,r.nk_idx2,r.group_no2,r.keyword_name2,r.priority2
+			,r.nng_idx3, r.group_name3, r.group_no3
+			,r.nn_idx4, r.blog_no4, r.group_name4, r.group_no4, r.nb_name4, r.nb_naver_id4, r.nb_type4
+			 -->
+			,r.seo_enable_yn,r.gong_enable_yn,r.daet_enable_yn
+		from
+		(
+		select
+			a.ni_idx,a.auth_date_seo,a.auth_date_gong,a.auth_date_daet,a.auth_request,a.complete_date,a.complete_state,a.daet_auth_count,a.daet_max_count,a.daet_messages,a.daet_onoff,a.gong_auth_count,a.gong_daet_auth,a.gong_max_count,a.gong_onoff,a.job_reserv_time,a.keyword_count,a.login_confirm_state,a.max_try_count,a.member_no,a.naver_id,a.naver_pwd,a.new_post_group_no,a.new_post_nb_option,a.pc_no,a.seo_auth,a.seo_auth_count,a.seo_max_count,a.seo_messages,a.seo_onoff,a.start_date_seo,a.start_date_gong,a.start_date_daet,
+			a.id_fixed, a.authing, a.last_update, a.start_enable
+			,a.daet_memo_random, a.seo_memo_random
+			<!-- 
+			,b.nk_idx nk_idx2,b.group_no group_no2,b.keyword_name keyword_name2,b.priority priority2
+			,c.nng_idx nng_idx3, c.group_name group_name3, c.group_no group_no3
+			,d.nn_idx nn_idx4, d.blog_no blog_no4, d.group_name group_name4, d.group_no group_no4, d.nb_name nb_name4, d.nb_naver_id nb_naver_id4, d.nb_type nb_type4
+			 -->
+			,(
+				case
+				when now() > a.start_date_seo AND a.auth_date_seo > NOW()
+				then 1
+				else 0
+				end
+			) seo_enable_yn
+			,(
+				case
+				when now() > a.start_date_gong AND a.auth_date_gong > NOW()
+				then 1
+				else 0
+				end
+			) gong_enable_yn
+			,(
+				case
+				when now() > a.start_date_daet AND a.auth_date_daet > NOW()
+				then 1
+				else 0
+				end
+			) daet_enable_yn
+		from WebNaverInfo a
+		<!-- 
+		left join WebNaverKeyword b on b.ni_idx = a.ni_idx
+		left join WebNaverNbGroup c on c.ni_idx = a.ni_idx
+		left join WebNaverNb d on d.ni_idx = a.ni_idx
+		 -->
+		where a.ni_idx = #{ni_idx}
+		) r
+	</select>
+	
+	<select id="listWebNaverKeyword" parameterType="map" resultType="WebNaverKeyword">
+		select a.* from WebNaverKeyword a where a.ni_idx = #{ni_idx}
+	</select>
+	<select id="listWebNaverNbGroup" parameterType="map" resultType="WebNaverNbGroup">
+		select a.* from WebNaverNbGroup a where a.ni_idx = #{ni_idx}
+	</select>
+	
+	<delete id="deleteWebNaverKeywordByNiIdx" parameterType="map">
+		delete from WebNaverKeyword where ni_idx = #{ni_idx}
+	</delete>
+	
+	<select id="seo_stat1" parameterType="map" resultType="map">
+		select a1.job_date day, count(*) cnt 
+		from dbnmon_job.SeoResultDetail a1
+		where
+		a1.job_date between #{day} and last_day(#{day})
+		and a1.ni_idx=#{ni_idx}
+		and a1.seo_state = 'COMPLETE'
+		group by a1.job_date order by a1.job_date asc
+	</select>
+	
+	<select id="seo_stat2" parameterType="map" resultType="map">
+		select a1.add_date day, count(*) cnt 
+		from dbnmon.WebNaverNb a1
+		where
+		a1.add_date between #{day} and last_day(#{day})
+		and a1.ni_idx=#{ni_idx}
+		and a1.nb_type = '서로이웃'
+		group by a1.add_date order by a1.add_date asc
+	</select>
+	
+	<select id="seo_stat3" parameterType="map" resultType="map">
+		select 
+			a1.ni_idx, b1.naver_id, a1.job_date day, count(*) cnt
+	    from dbnmon.SeoResultDetail a1
+	    left join dbnmon.WebNaverInfo b1 on b1.ni_idx = a1.ni_idx
+	    left join dbnmon.WebNaverNb c1 on c1.ni_idx=a1.ni_idx and c1.nb_naver_id = a1.nb_naver_id
+		where
+		a1.job_date between #{day} and last_day(#{day})
+		and a1.ni_idx=#{ni_idx}
+		and a1.seo_state = 'COMPLETE'
+		and c1.nb_type = '서로이웃'
+		and c1.nn_idx is not null
+		group by a1.ni_idx, a1.job_date order by a1.ni_idx asc, a1.job_date asc
+	</select>
+	<select id="seo_stat3back" parameterType="map" resultType="map">
+		select r1.job_date day, count(*) cnt
+		from
+		(
+			select * from dbnmon.SeoResultDetail a1
+			where
+			a1.job_date between #{day} and last_day(#{day})
+			and a1.ni_idx=#{ni_idx}
+			and a1.seo_state = 'COMPLETE'
+		) r1
+		left join dbnmon.WebNaverNb b1 on b1.ni_idx=r1.ni_idx and b1.nb_naver_id = r1.nb_naver_id
+		where
+		b1.nn_idx is not null
+		group by r1.job_date order by r1.job_date asc
+	</select>
+	
+</mapper>

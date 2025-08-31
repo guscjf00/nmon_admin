@@ -1,0 +1,46 @@
+<!-- 
+    <select id="findOtherJob" resultType="WebNaverInfo">
+        select a.* from WebNaverInfo a 
+        left join WebMember b on b.member_no = a.member_no
+        where 
+        1=1
+        <!-- 
+		and 
+		( 
+			now() > a.start_date_seo or now() > a.start_date_gong or now() > a.start_date_daet
+		)
+		and 
+		(
+			a.auth_date_seo > now() or a.auth_date_gong > now() or a.auth_date_daet > now()
+		)
+         -->
+		and now() >= str_to_date( concat( date_format(now(), '%Y-%m-%d'),' ' , a.job_reserv_time, ':00'), '%Y-%m-%d %H:%i:%s')
+		and a.complete_state='COMPLETE'
+		and a.auth_request != 'YES'
+		and max_try_count > ifnull( ( select try_count from WebJobResult where ni_idx = a.ni_idx and job_date = date_format(now(), '%Y-%m-%d') ), 0) 
+		and a.naver_id != ''
+		and a.naver_pwd != ''
+		AND 
+		(
+			( 
+				now() > a.start_date_seo AND a.auth_date_seo > NOW() AND a.seo_onoff = 'ON' 
+				AND ( ( a.seo_memo_random = 0 and a.seo_messages != '' ) OR ( a.seo_memo_random = 1 AND (SELECT COUNT(*) FROM WebSeoMemo where member_no=b.member_no AND use_yn=1)>0) )
+				<!-- 
+				and ( select count(*) from WebNaverKeyword where ni_idx = a.ni_idx ) > 0
+				 -->
+			)
+		or		
+			( 
+				now() > a.start_date_daet AND a.auth_date_daet > NOW() and a.daet_onoff = 'ON' 
+				AND ( ( a.daet_memo_random = 0 and a.daet_messages != '') OR ( a.daet_memo_random = 1 AND (SELECT COUNT(*) FROM WebDaetMemo where member_no=b.member_no AND use_yn=1)>0) )
+			)
+		or
+			( now() > a.start_date_gong AND a.auth_date_gong > NOW() AND a.gong_onoff = 'ON' )
+		)
+		and a.start_enable = 1
+		and b.exit_date is NULL
+		<!-- 
+		and ( select count(*) from WebNaverKeyword ni_idx=a.ni_idx and state != 'COMPLETE' ) = 0
+		 -->
+    </select>
+     -->

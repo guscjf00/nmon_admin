@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>환불요청내역</title>
+
+<style>
+tr.parent td, tr.parent th {
+	border-bottom: 3px solid #bdbdbd;
+}	
+</style>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">환불요청내역</h1>
+		
+		<p>
+			요청, 시간 초과 -> 취소, 완료
+		</p>
+		
+		<div class="row">
+			<form method="get">
+				<div class="form-inline">
+					<input type="text" name="member_id" class="form-control" th:value="${param.member_id}" placeholder="회원아이디" />
+					<input type="text" name="display_name" class="form-control" th:value="${param.display_name}" placeholder="닉네임" />
+					
+					<select class="form-control" name="refund_state">
+						<option value="">전체</option>
+						<option value="REQUEST" th:selected="${refund_state=='REQUEST'}">요청</option>
+						<option value="CANCLE" th:selected="${refund_state=='CANCLE'}">취소</option>
+						<option value="EXCESS" th:selected="${refund_state=='EXCESS'}">시간초과</option>
+						<option value="COMPLETE" th:selected="${refund_state=='COMPLETE'}">완료</option>
+					</select>
+					<button type="submit" class="btn btn-primary btn-user">검색</button>
+					
+				</div>
+			</form>
+		</div>
+		
+		<!-- Content Row -->
+		<div class="row">
+			<table class="table ">
+				
+				<thead>
+					<tr>
+						<th>No</th>
+						<th>아이디</th>
+						<th>닉네임</th>
+						<th>보유포인트</th>
+						<th>환불요청포인트</th>
+						<th>요청일</th>
+						<th>요청완료일</th>
+					</tr>
+					<tr class="parent">
+						<th>은행</th>
+						<th>계좌번호</th>
+						<th>예금주명</th>
+						<th>전화번호</th>
+						<th>상태</th>
+						<th>비고</th>
+						<th>&nbsp;</th>
+					</tr>
+				</thead>
+				<tbody>
+				<th:block th:each="data,index : ${list}">
+					<tr>
+						<td th:text="${data.rr_idx}"></td>
+						<td th:text="${data.webMember.member_id}"></td>
+						<td th:text="${data.webMember.display_name}"></td>
+						<td th:text="${data.webMember.points}"></td>
+						<td th:text="${data.refund_point}"></td>
+						<td th:text="${#dates.format(data.refund_date, 'yyyy-MM-dd HH:mm')}">요청일</td>
+						
+						<th:block th:if="${data.refund_complete_date != null}">
+							<td th:text="${#dates.format(data.refund_complete_date, 'yyyy-MM-dd HH:mm')}">요청일</td>
+						</th:block>
+						<th:block th:if="${data.refund_complete_date == null}">
+							<td></td>
+						</th:block>
+						
+						
+					</tr>
+					<tr class="parent" th:rr_idx="${data.rr_idx}">
+						<td th:text="${data.refund_bank}"></td>
+						<td th:text="${data.refund_account_number}"></td>
+						<td th:text="${data.refund_account_name}"></td>
+						<td th:text="${data.phone_number}"></td>
+						<td>
+							<th:block th:if="${data.refund_state == 'REQUEST'}">요청</th:block>
+							<th:block th:if="${data.refund_state == 'CANCLE'}">취소</th:block>
+							<th:block th:if="${data.refund_state == 'EXCESS'}">시간초과</th:block>
+							<th:block th:if="${data.refund_state == 'COMPLETE'}">완료</th:block>
+						</td>
+						<td >
+							<textarea class="note" style="width: 100%; height: 100%;" th:text="${data.note}"></textarea>
+						</td>
+						
+						<td>
+							<th:block th:if="${data.refund_state == 'REQUEST' || data.refund_state == 'EXCESS'}">
+								<button type="button" class="btn btn-primary btn-user btn-block btn-cancle">취소</button>
+							</th:block>
+							<th:block th:if="${data.refund_state == 'REQUEST' || data.refund_state == 'EXCESS'}">
+								<button type="button" class="btn btn-primary btn-user btn-block btn-complete">완료</button>
+							</th:block>
+							<th:block th:if="${data.refund_state == 'CANCLE' || data.refund_state == 'COMPLETE'}">
+								<button type="button" class="btn btn-primary btn-user btn-block btn-modify">수정</button>
+							</th:block>
+						</td>
+					</tr>
+				</th:block>
+				</tbody>
+			</table>
+			
+		</div>
+		
+		
+		<th:block th:replace="inc/pagination_mybatis :: pagination (href='/admin/refund_request/list',paging=${paging}, params=${params})"></th:block>
+		
+		<form action="/admin/refund_request_cancle" method="post" id="send-form">
+			<input type="hidden" th:name="${_csrf.parameterName}"
+						th:value="${_csrf.token}" />
+			<input type="hidden" name="page" th:value="${page}" />
+			<input type="hidden" name="params" th:value="${params}" />
+			<input type="hidden" name="rr_idx" />
+			<input type="hidden" name="note" />
+		</form>
+		
+	</div>
+
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		$(function(){
+			$(document).on("click",".btn-cancle",function(){
+				if(confirm("취소하시겠습니까?")) {
+					var parent = $(this).closest(".parent");
+					var rr_idx = parent.attr("rr_idx");
+					var note = parent.find(".note").val();
+				
+					$("#send-form").attr("action","/admin/refund_request_cancle");
+					$("#send-form").find("[name='rr_idx']").val(rr_idx);
+					$("#send-form").find("[name='note']").val(note);
+					$("#send-form").submit();
+				} else {
+					return false;
+				}
+			})
+			$(document).on("click",".btn-complete",function(){
+				if(confirm("완료하시겠습니까?")) {
+					var parent = $(this).closest(".parent");
+					var rr_idx = parent.attr("rr_idx");
+					var note = parent.find(".note").val();
+				
+					$("#send-form").attr("action","/admin/refund_request_complete");
+					$("#send-form").find("[name='rr_idx']").val(rr_idx);
+					$("#send-form").find("[name='note']").val(note);
+					$("#send-form").submit();
+				} else {
+					return false;
+				}
+			})
+			$(document).on("click",".btn-modify",function(){
+				if(confirm("수정하시겠습니까?")) {
+					var parent = $(this).closest(".parent");
+					var rr_idx = parent.attr("rr_idx");
+					var note = parent.find(".note").val();
+				
+					$("#send-form").attr("action","/admin/refund_request_modify");
+					$("#send-form").find("[name='rr_idx']").val(rr_idx);
+					$("#send-form").find("[name='note']").val(note);
+					$("#send-form").submit();
+				} else {
+					return false;
+				}
+			})
+		})
+	</script>
+</body>

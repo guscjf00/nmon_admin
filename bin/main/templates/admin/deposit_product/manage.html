@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>입금 상품 설정</title>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">입금 상품 설정 페이지</h1>
+		<p class="mb-4">상품들</p>
+
+		<!-- Content Row -->
+		<div class="row">
+
+			<!-- First Column -->
+			<div class="col-lg-4">
+
+
+				<!-- Custom Text Color Utilities -->
+				<div class="card shadow mb-4">
+					<div class="card-header py-3">
+						<h6 class="m-0 font-weight-bold text-primary">상품</h6>
+					</div>
+					<div class="card-body">
+						<form class="user parent" method="POST" th:action="@{/admin/deposit_product/save}">
+							<div class="form-group">
+								<h4 class="small font-weight-bold">상품명</h4>
+								<input type="text" class="form-control form-control-user" placeholder="" name="product_name" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">입금 금액</h4>
+								<input type="number" class="form-control form-control-user" placeholder="" name="expected_deposit" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">충전 금액</h4>
+								<input type="number" class="form-control form-control-user" placeholder="" name="charge" >
+							</div>
+							<div class="form-group">
+								<h4 class="small font-weight-bold">정렬</h4>
+								<input type="number" class="form-control form-control-user" placeholder="" name="orderby" >
+							</div>
+							<div class="form-group">
+								<input type="radio" class="" id="use_yn_yes" name="use_yn" value="1" checked="checked"/>
+								<label class="form-check-label" for="use_yn_yes">사용</label>
+								<input type="radio" class="" id="use_yn_no" name="use_yn" value="0" />
+								<label class="form-check-label" for="use_yn_no">미사용</label>
+							</div>
+							<button type="submit" class="btn btn-primary btn-user btn-block btn-id-fix">추가</button>
+						</form>
+					</div>
+				</div>
+			</div>
+			<th:block th:each="data,index : ${list}">
+				<div class="col-lg-4">
+
+					<!-- Custom Text Color Utilities -->
+					<div class="card shadow mb-4">
+						<div class="card-header py-3">
+							<h6 class="m-0 font-weight-bold text-primary">상품 설정 <span th:text="${index.count}" style="color:red;">1</span></h6>
+						</div>
+						<div class="card-body">
+							<form class="user parent" method="POST" th:action="@{/admin/deposit_product/save}">
+								<input type="hidden" name="dp_idx" th:value="${data.dp_idx}" />
+								<div class="form-group">
+									<h4 class="small font-weight-bold">상품명</h4>
+									<input type="text" class="form-control form-control-user" placeholder="" name="product_name" th:value="${data.product_name}" >
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">입금 금액</h4>
+									<input type="number" class="form-control form-control-user" placeholder="" name="expected_deposit" th:value="${data.expected_deposit}">
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">충전 가격</h4>
+									<input type="number" class="form-control form-control-user" placeholder="" name="charge" th:value="${data.charge}">
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">정렬</h4>
+									<input type="number" class="form-control form-control-user" placeholder="" name="orderby" th:value="${data.orderby}">
+								</div>
+								<div class="form-group">
+									<input type="radio" class="" id="use_yn_yes" name="use_yn" value="1" th:checked="${data.use_yn}"/>
+									<label class="form-check-label" for="use_yn_yes">사용</label>
+									<input type="radio" class="" id="use_yn_no" name="use_yn" value="0" th:checked="${!data.use_yn}"/>
+									<label class="form-check-label" for="use_yn_no">미사용</label>
+								</div>
+								<button type="submit" class="btn btn-primary btn-user btn-block btn-id-fix">저장</button>
+								<a th:href="@{/admin/deposit_product/delete?dp_idx=}+${data.dp_idx}" class="btn btn-warning btn-user btn-block">삭제</a>
+							</form>
+						</div>
+					</div>
+				</div>
+			</th:block>
+		</div>
+	</div>
+
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		
+	</script>
+</body>

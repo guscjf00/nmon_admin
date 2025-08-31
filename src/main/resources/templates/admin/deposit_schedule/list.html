@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>입금예정내역</title>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">입금예정내역</h1>
+		
+
+		<!-- Content Row -->
+		<div class="row">
+			<table class="table table-striped">
+				
+				<thead>
+					<tr>
+						<th>No</th>
+						<th>입급자명</th>
+						<th>입금예정금액</th>
+						<th>충전예정금액</th>
+						<th>충전예정시각</th>
+						<th>상태</th>
+						<th>회원아이디</th>
+					</tr>
+				</thead>
+				<tbody>
+				<th:block th:each="data,index : ${list}">
+					<tr>
+						<td th:text="${data.ds_idx}"></td>
+						<td th:text="${data.depositor_name}"></td>
+						<td th:text="${data.expected_deposit}"></td>
+						<td th:text="${data.charge}"></td>
+						<td th:text="${#dates.format(data.expected_date, 'yyyy-MM-dd HH:mm')}">충전예정시각</td>
+						<td th:text="${data.state}"></td>
+						<td th:text="${data.webMember.member_id}"></td>
+					</tr>
+				</th:block>
+				</tbody>
+			</table>
+			
+		</div>
+		
+		
+		<th:block th:replace="inc/pagination_mybatis :: pagination (href='/admin/deposit_schedule/list',paging=${paging}, params=${params})"></th:block>
+		
+	</div>
+
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		$(function(){
+			
+		})
+	</script>
+</body>

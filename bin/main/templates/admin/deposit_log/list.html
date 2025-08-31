@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>입금내역</title>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">입금내역</h1>
+		<div>
+			<form>
+			  <div class="form-row align-items-center">
+			    <div class="col-auto">
+			      <label class="sr-only" for="inlineFormInputGroup">기간</label>
+			      <div class="input-group mb-2">
+			        <div class="input-group-prepend">
+			          <div class="input-group-text">기간</div>
+			        </div>
+		        	<input type="text" class="form-control" placeholder="from" name="from" th:value="${param.from}" id="from">~
+			        
+			        <input type="text" class="form-control" placeholder="to" name="to" th:value="${param.to}" id="to">
+			      </div>
+			    </div>
+			    <div class="col-auto">
+			      <label class="sr-only" for="inlineFormInputGroup">아이디</label>
+			      <div class="input-group mb-2">
+			        <div class="input-group-prepend">
+			          <div class="input-group-text">회원 id</div>
+			        </div>
+			        <input type="text" class="form-control" placeholder="id입력" name="member_id" th:value="${param.member_id}">
+			      </div>
+			    </div>
+			    <div class="col-auto">
+			      <label class="sr-only" for="inlineFormInputGroup">별명일치</label>
+			      <div class="input-group mb-2">
+			        <div class="input-group-prepend">
+			          <div class="input-group-text">별명일치</div>
+			        </div>
+			        <select name="display_name_match">
+			        	<option value="">전체</option>
+			        	<option value="yes" th:selected="${display_name_match == 'yes'}">일치</option>
+			        	<option value="no" th:selected="${display_name_match == 'no'}">불일치</option>
+			        </select>
+			      </div>
+			    </div>
+			    <div class="col-auto">
+			      <label class="sr-only" for="inlineFormInputGroup">단위일치</label>
+			      <div class="input-group mb-2">
+			        <div class="input-group-prepend">
+			          <div class="input-group-text">단위일치</div>
+			        </div>
+			        <select name="unit_match">
+			        	<option value="">전체</option>
+			        	<option value="yes" th:selected="${unit_match == 'yes'}">일치</option>
+			        	<option value="no" th:selected="${unit_match == 'no'}">불일치</option>
+			        </select>
+			      </div>
+			    </div>
+			    <div class="col-auto">
+			      <label class="sr-only" for="inlineFormInputGroup">포인트초과</label>
+			      <div class="input-group mb-2">
+			        <div class="input-group-prepend">
+			          <div class="input-group-text">포인트초과</div>
+			        </div>
+			        <select name="point_over">
+			        	<option value="">전체</option>
+			        	<option value="yes" th:selected="${point_over == 'yes'}">일치</option>
+			        	<option value="no" th:selected="${point_over == 'no'}">불일치</option>
+			        </select>
+			      </div>
+			    </div>
+			    <div class="col-auto">
+			      <label class="sr-only" for="inlineFormInputGroup">완료여부</label>
+			      <div class="input-group mb-2">
+			        <div class="input-group-prepend">
+			          <div class="input-group-text">완료여부</div>
+			        </div>
+			        <select name="complete">
+			        	<option value="">전체</option>
+			        	<option value="yes" th:selected="${complete == 'yes'}">일치</option>
+			        	<option value="no" th:selected="${complete == 'no'}">불일치</option>
+			        </select>
+			      </div>
+			    </div>
+			    
+			    <div class="col-auto">
+			      <button type="submit" class="btn btn-primary mb-2">Submit</button>
+			    </div>
+			  </div>
+			</form>
+		</div>
+
+		<!-- Content Row -->
+		<div class="row">
+			<table class="table">
+				<thead>
+					<tr>
+						<th>No</th>
+						<th>처리완료일</th>
+						<th>입금일</th>
+						<th>입금금액</th>
+						<th>입금자</th>
+						<th>상태</th>
+						<th>회원아이디</th>
+						<th>별명</th>
+						<th>비고</th>
+						<th>&nbsp;</th>
+					</tr>
+				</thead>
+				<tbody>
+				<th:block th:each="data,index : ${list}">
+					<tr class="parent" th:dl_idx="${data.dl_idx}">
+						<td th:text="${data.dl_idx}"></td>
+						<td th:text="${#dates.format(data.complete_date, 'yyyy-MM-dd HH:mm')}">처리완료일</td>
+						<td th:text="${#dates.format(data.post_date, 'yyyy-MM-dd HH:mm')}">임금일</td>
+						<td th:text="${#numbers.formatInteger(data.deposit_price,1,'COMMA')}">입금금액</td>
+						<td th:text="${data.depositor_name}">입금자</td>
+						<td th:text="${data.state}">상태</td>
+						
+						
+						
+						<th:block th:if="${data.webMember==null}">
+							<td>
+								<input type="text" class="form-control match_member_id" placeholder="회원아이디" />
+								<button type="button" class="btn btn-primary btn-user btn-block btn-match">매칭</button>
+							</td>
+							<td></td>
+						</th:block>
+						<th:block th:unless="${data.webMember==null}">
+							<td th:text="${data.webMember.member_id}">회원아이디</td>
+							<td th:text="${data.webMember.display_name}">별명</td>
+						</th:block>
+						
+						<td>
+							<textarea class="note" style="width: 100%; height: 100%;" th:text="${data.note}"></textarea>
+						</td>
+						<td>
+							
+							<button type="button" class="btn btn-primary btn-user btn-block btn-modify">수정</button>
+									
+						</td>
+					</tr>
+					<th:block th:if="${data.webMember!=null}">
+					<tr>
+						<td colspan="10" style="padding: 10px; border:1px solid black;" class="process_parent">
+							<th:block th:if="${data.state != 'COMPLETE'}">
+								<a class="btn btn-primary btn-show-process-form" href="#">
+						                  처리하기
+				                </a>
+				                
+				                <form th:action="@{/admin/deposit_log_detail_process}" method="post" style="display: none;" class="process-form">
+				                  <input type="hidden" name="dl_idx" th:value="${data.dl_idx}" />
+				                  
+				                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+									<input type="hidden" name="page" th:value="${page}" />
+									<input type="hidden" name="params" th:value="${params}" />
+				                  
+								  <div class="form-row align-items-center">
+								    <div class="col-auto">
+								      <label class="sr-only" for="inlineFormInputGroup">처리타입</label>
+								      <div class="input-group mb-2">
+								        <div class="input-group-prepend">
+								          <div class="input-group-text">처리타입</div>
+								        </div>
+								        <select name="process_type">
+								        	<option value="POINT">포인트</option>
+								        	<option value="REFUND">환불</option>
+								        </select>
+								      </div>
+								    </div>
+								    <div class="col-auto">
+								      <label class="sr-only" for="inlineFormInputGroup">처리금액</label>
+								      <div class="input-group mb-2">
+								        <div class="input-group-prepend">
+								          <div class="input-group-text">처리금액</div>
+								        </div>
+							        	<input type="text" class="form-control" placeholder="처리금액" name="process_price">
+								      </div>
+								    </div>
+								    <div class="col-auto">
+								      <label class="sr-only" for="inlineFormInputGroup">수수료</label>
+								      <div class="input-group mb-2">
+								        <div class="input-group-prepend">
+								          <div class="input-group-text">수수료</div>
+								        </div>
+							        	<input type="text" class="form-control" placeholder="수수료" name="commission">
+								      </div>
+								    </div>
+								    <div class="col-auto">
+								      <label class="sr-only" for="inlineFormInputGroup">비고</label>
+								      <div class="input-group mb-2">
+								        <div class="input-group-prepend">
+								          <div class="input-group-text">비고</div>
+								        </div>
+							        	<input type="text" class="form-control" placeholder="비고" name="note">
+								      </div>
+								    </div>
+								    <div class="col-auto">
+								    	<button type="submit" class="btn btn-primary btn-primary btn-process">처리</button>
+								    </div>
+								    
+								   </div>
+								 </form>
+				                
+							</th:block>
+							<table class="table" >
+								<thead>
+									<tr>
+										<th>처리타입</th>
+										<th>처리일</th>
+										<th>처리금액</th>
+										<th>수수료</th>
+										<th>비고</th>
+										<th>&nbsp;</th>
+									</tr>
+								</thead>
+								<tbody>
+									<th:block th:each="data2,index2 : ${data.webDepositLogDetails}">
+										<tr class="parent2" th:dld_idx="${data2.dld_idx}">
+											<td th:text="${data2.process_type}">처리타입</td>
+											<td th:text="${#dates.format(data2.process_date, 'yyyy-MM-dd HH:mm')}">처리일</td>
+											<td th:text="${#numbers.formatInteger(data2.process_price,1,'COMMA')}">처리금액</td>
+											<td th:text="${#numbers.formatInteger(data2.commission,1,'COMMA')}">수수료</td>
+											<td>
+												<textarea class="note" style="width: 100%; height: 100%;" th:text="${data2.note}"></textarea>
+											</td>
+											<td>
+												<button type="button" class="btn btn-primary btn-user btn-block btn-modify-detail">수정</button>
+											</td>
+										</tr>
+									</th:block>
+								</tbody>
+							</table>
+						</td>
+					</tr>
+					</th:block>
+				</th:block>
+				</tbody>
+			</table>
+			
+		</div>
+		
+		
+		<th:block th:replace="inc/pagination_mybatis :: pagination (href='/admin/deposit_log/list',paging=${paging}, params=${params})"></th:block>
+		
+		<form action="" method="post" id="send-form">
+			<input type="hidden" th:name="${_csrf.parameterName}"
+						th:value="${_csrf.token}" />
+			<input type="hidden" name="page" th:value="${page}" />
+			<input type="hidden" name="params" th:value="${params}" />
+			<input type="hidden" name="dl_idx" />
+			<input type="hidden" name="note" />
+			<input type="hidden" name="match_member_id" />
+		</form>
+		<form action="" method="post" id="send-form-detail">
+			<input type="hidden" th:name="${_csrf.parameterName}"
+						th:value="${_csrf.token}" />
+			<input type="hidden" name="page" th:value="${page}" />
+			<input type="hidden" name="params" th:value="${params}" />
+			
+			<input type="hidden" name="dl_idx" />
+			<input type="hidden" name="dld_idx" />
+			<input type="hidden" name="note" />
+		</form>
+		
+	</div>
+
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+	$(function(){
+		$(document).on("click",".btn-match",function(){
+			if(confirm("매칭 하시겠습니까?")) {
+				var parent = $(this).closest(".parent");
+				var dl_idx = parent.attr("dl_idx");
+				var note = parent.find(".note").val();
+				var match_member_id = parent.find(".match_member_id").val();
+				match_member_id = $.trim(match_member_id);
+				if(match_member_id=="") {
+					alert("매칭할 아이디를 입력해주세요");
+					return false;
+				}
+			
+				$("#send-form").attr("action","/admin/deposit_log_match");
+				$("#send-form").find("[name='dl_idx']").val(dl_idx);
+				$("#send-form").find("[name='note']").val(note);
+				$("#send-form").find("[name='match_member_id']").val(match_member_id);
+				$("#send-form").submit();
+			} else {
+				return false;
+			}
+		})
+		$(document).on("click",".btn-modify",function(){
+			if(confirm("수정하시겠습니까?")) {
+				var parent = $(this).closest(".parent");
+				var dl_idx = parent.attr("dl_idx");
+				var note = parent.find(".note").val();
+			
+				$("#send-form").attr("action","/admin/deposit_log_modify");
+				$("#send-form").find("[name='dl_idx']").val(dl_idx);
+				$("#send-form").find("[name='note']").val(note);
+				$("#send-form").submit();
+			} else {
+				return false;
+			}
+		})
+		$(document).on("click",".btn-modify-detail",function(){
+			if(confirm("수정하시겠습니까?")) {
+				var parent = $(this).closest(".parent2");
+				var dld_idx = parent.attr("dld_idx");
+				var note = parent.find(".note").val();
+			
+				$("#send-form-detail").attr("action","/admin/deposit_log_detail_modify");
+				$("#send-form-detail").find("[name='dld_idx']").val(dld_idx);
+				$("#send-form-detail").find("[name='note']").val(note);
+				$("#send-form-detail").submit();
+			} else {
+				return false;
+			}
+		})
+		
+		$(document).on("click",".btn-show-process-form",function(){
+			var parent = $(this).closest(".process_parent");
+			if(!$(this).hasClass("showing")) {
+				$(this).text("감추기");
+				parent.find(".process-form").show();
+				$(this).addClass("showing");
+			} else {
+				$(this).text("처리하기");
+				parent.find(".process-form").hide();
+				$(this).removeClass("showing");
+			}
+			return false;
+		})
+		$(document).on("click",".btn-process",function(){
+			var process_form = $(this).closest(".process-form");
+			var process_price = process_form.find("[name='process_price']").val();
+			process_price = $.trim(process_price);
+			if(process_price=="") {;
+				alert("처리금액을 입력해주세요");
+				return false;
+			}
+			
+			if(confirm("처리하시겠습니까?")) {
+				
+			} else {
+				return false;
+			}
+		})
+		
+	})
+	</script>
+	<th:block layout:fragment="body-footer">
+		
+  	</th:block>
+	
+</body>

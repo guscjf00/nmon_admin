@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>피시관리</title>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">피시관리 페이지</h1>
+		<p class="mb-4">피시관리를 하는 곳. 최대작업수는 수정후 해당 피시 프로그램 재시작을 해줘야 적용. 프로그램 버전이 틀릴 경우 파일 다시 받아서 실행해야함</p>
+
+		<!-- Content Row -->
+		<div class="row">
+
+			<!-- First Column -->
+			<th:block th:each="data,index : ${list}">
+				<div class="col-lg-4">
+
+					<!-- Custom Text Color Utilities -->
+					<div class="card shadow mb-4">
+						<div class="card-header py-3">
+							<h6 class="m-0 font-weight-bold text-primary">피시관리 설정</h6>
+						</div>
+						<div class="card-body">
+							<form class="user parent" method="POST" th:action="@{/admin/jobpc/save}">
+								<input type="hidden" name="pc_no" th:value="${data.pc_no}" />
+								<input type="hidden" name="params" th:value="${params}" />
+								<input type="hidden" name="page" th:value="${page}" />
+								<div class="form-group">
+									<h4 class="small font-weight-bold">피시명 입력</h4>
+									<input type="text" class="form-control form-control-user" placeholder="피시명" name="pc_name" th:value="${data.pc_name}" />
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">아이피</h4>
+									<h4 class="" th:text="${data.pc_ip}">아이피</h4>
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">프로그램버전</h4>
+									<h4 class="" th:text="${data.program_version}">프로그램버전</h4>
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">최대작업수</h4>
+									<input type="text" class="form-control form-control-user" placeholder="최대작업수" name="job_allow_count" th:value="${data.job_allow_count}" />
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">사용여부</h4>
+									<input type="radio" class="" id="use_yn_y" name="use_yn" value="1" th:checked="${data.use_yn}"/>
+									<label class="form-check-label" for="use_yn_y">사용</label>
+									<input type="radio" class="" id="use_yn_n" name="use_yn" value="0" th:checked="${!data.use_yn}"/>
+									<label class="form-check-label" for="use_yn_n">미사용</label>
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">키워드최대작업수</h4>
+									<input type="text" class="form-control form-control-user" placeholder="최대작업수" name="keyword_job_allow_count" th:value="${data.keyword_job_allow_count}" />
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">키워드사용여부</h4>
+									<input type="radio" class="" id="keyword_use_yn_y" name="keyword_use_yn" value="1" th:checked="${data.keyword_use_yn}"/>
+									<label class="form-check-label" for="keyword_use_yn_y">사용</label>
+									<input type="radio" class="" id="keyword_use_yn_n" name="keyword_use_yn" value="0" th:checked="${!data.keyword_use_yn}"/>
+									<label class="form-check-label" for="keyword_use_yn_n">미사용</label>
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">마지막응답</h4>
+									<h4 th:text="${#dates.format(data.state_date, 'yyyy-MM-dd HH:mm:ss')}">마지막응답</h4>
+								</div>
+								<div class="form-group">
+									<h4 class="small font-weight-bold">상태</h4>
+									<h4 class="" th:text="${data.active}"></h4>
+								</div>
+								<!-- 
+								<div class="form-group">
+									<h4 class="small font-weight-bold">시스템정보</h4>
+									<h4 class="" th:text="${data.systeminfo}">시스템정보</h4>
+								</div>
+								 -->
+
+								<button type="submit" class="btn btn-primary btn-user btn-block btn-id-fix">저장</button>
+								<a th:href="@{/admin/jobpc/state/}+${data.pc_no}+'/'+${today}" class="btn btn-primary btn-user btn-block btn-state">상태보기</a>
+								<a th:href="@{/admin/jobpc/delete}+'?'+${params}+'&page='+${page}+'&pc_no='+${data.pc_no}" class="btn btn-primary btn-user btn-block btn-id-fix">삭제</a>
+							</form>
+						</div>
+					</div>
+				</div>
+			</th:block>
+		</div>
+		
+		
+		<th:block th:replace="inc/pagination_mybatis :: pagination (href='/admin/jobpc/list',paging=${paging}, params=${params})"></th:block>
+		
+	</div>
+
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		$(function() {
+			$(document).on("click",".btn-state",function(){
+				var href = $(this).attr("href");
+				window.open(href,'','width=1000,height=700');
+				return false;
+			})
+		})
+	</script>
+</body>

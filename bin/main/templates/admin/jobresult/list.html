@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:sd="http://www.thymeleaf.org/spring-data"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+	layout:decorator="layouts/default">
+<head>
+
+<title>작업현황</title>
+
+<style type="text/css">
+.card.black { border: 2px solid black;}
+.card.yellow { border: 2px solid yellow;}
+.card.green { border: 2px solid green;}
+.card.red { border: 2px solid red;}
+.card.empty { }
+
+.result {padding: 10px;}
+.result.yellow { border: 2px solid yellow;}
+.result.green { border: 2px solid green;}
+.result.red { border: 2px solid red;}
+</style>
+
+</head>
+<body>
+	<div class="container-fluid" layout:fragment="container-fluid">
+		<h1 class="h3 mb-1 text-gray-800">현황 페이지</h1>
+		
+		<pre>
+			전체상태
+			- 검은색 : 아직 안 돈거
+			- 노란색 : 돌고 있는 중
+			- 초록색 : 다 돌고 오류 없는거
+			- 빨간색 : 다 돌고 오류 있는거
+				
+			개별상태		
+			- 노란색 배경 글자 진행중 : 현재 진행중
+			- 초록색 배경 글자 완료 : 100% 다 돈거
+			- 빨간색 배경 글자 미완료 : 100% 못 돈거
+			- 흰색 배경 글자 미완료 : 안돌아도 되는거
+		</pre>
+		
+		<p class="mb-4">
+			<div class="table-responsive">
+                <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                	<thead>
+                		<tr>
+                			<th>날짜</th>
+                			<th>네이버아이디</th>
+                			<th>회원아이디</th>
+                			<th>이메일</th>
+                			<th>닉네임</th>
+                			<th>&nbsp;</th>
+                		</tr>
+                	</thead>
+                	<tbody>
+                		<tr>
+                			<td><input type="text" name="day" th:value="${day}" /></td>
+                			<td><input type="text" name="naver_id" th:value="${naver_id}" /></td>
+                			<td><input type="text" name="member_id" th:value="${member_id}" /></td>
+                			<td><input type="text" name="email" th:value="${email}" /></td>
+                			<td><input type="text" name="display_name" th:value="${display_name}" /></td>
+                			<td><button type="button" class="btn btn-primary btn-user btn-block" id="search-btn">검색</button></td>
+                		</tr>
+                	</tbody>
+               	</table>
+            </div>
+        </p>
+
+		<!-- Content Row -->
+		<div class="row">
+			
+			<!-- 
+			전체상태 테두리 색상으로 표현
+			- 검은색 : 아직 안 돈거
+			- 노란색 : 돌고 있는 중
+			- 초록색 : 다 돌고 오류 없는거
+			- 빨간색 : 다 돌고 오류 있는거
+			
+			개별상태는 다 돈거 기준으로
+			상태 건수 시간 순으로 표현
+			해당일 작업과 관련 없으면 화면에 표시 안함
+			
+			- 노란색 배경 글자 진행중 : 현재 진행중
+			- 초록색 배경 글자 완료 : 100% 다 돈거
+			- 빨간색 배경 글자 미완료 : 100% 못 돈거
+			- 흰색 배경 글자 미완료 : 안돌아도 되는거
+			
+			 -->
+			
+			<!-- First Column -->
+			<th:block th:each="data,index : ${list}">
+				<div class="col-lg-4">
+					<!-- Custom Text Color Utilities -->
+					
+					<div th:class="${data.total_result_state}+' card shadow mb-4'" >
+						<div class="card-header py-3">
+							<h6 class="m-0 font-weight-bold text-primary"><span th:text="${data.webNaverInfo.webMember.member_id}+'('+${data.webNaverInfo.naver_id}+')'"></span></h6>
+							
+							<span th:text="${data.webNaverInfo.job_reserv_time}"></span>
+						</div>
+						<div class="card-body">
+							<th:block th:if="${data.webNaverInfo.seo_enable_yn}">
+								<div th:class="${data.seo_result_state}+' result'">
+									<h4 class="small font-weight-bold">서이추상태 :
+										<span th:if="${data.seo_state == 'PROCEEDING' }" th:text="진행중"></span>
+										<span th:if="${data.seo_state == 'COMPLETE' }" th:text="완료"></span>
+										<span th:if="${data.seo_state == '' }" th:text=""></span>
+									</h4>
+									<div class="row">
+										<div class="col-lg-6">
+											<span th:text="${data.seo_max_count}"></span>건중 <span th:text="${data.seo_success_count}"></span>건 완료
+										</div>
+										
+										<div class="col-lg-6" style="text-align: right;">
+											<th:block th:if="${ (#dates.format(data.seo_start_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.seo_start_date, 'HH:mm')}"></span>
+											</th:block>
+											<th:block th:unless="${ (#dates.format(data.seo_start_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.seo_start_date, 'yyyy-MM-dd HH:mm')}"></span>
+											</th:block>
+											~
+											<th:block th:if="${ (#dates.format(data.seo_end_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.seo_end_date, 'HH:mm')}"></span>
+											</th:block>
+											<th:block th:unless="${ (#dates.format(data.seo_end_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.seo_end_date, 'yyyy-MM-dd HH:mm')}"></span>
+											</th:block>
+										</div>
+									</div>
+								</div>
+								<hr/>
+							</th:block>
+							
+							<th:block th:if="${data.webNaverInfo.gong_enable_yn}">
+								<div th:class="${data.gong_result_state}+' result'">
+									<h4 class="small font-weight-bold">공감상태 :
+										<span th:if="${data.gong_state == 'PROCEEDING' }" th:text="진행중"></span>
+										<span th:if="${data.gong_state == 'COMPLETE' }" th:text="완료"></span>
+										<span th:if="${data.gong_state == '' }" th:text=""></span>
+									</h4>
+									<div class="row">
+										<div class="col-lg-6">
+											<span th:text="${data.gong_max_count}"></span>건중 <span th:text="${data.gong_success_count}"></span>건 완료
+										</div>
+										
+										<div class="col-lg-6" style="text-align: right;">
+											<th:block th:if="${ (#dates.format(data.gong_start_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.gong_start_date, 'HH:mm')}"></span>
+											</th:block>
+											<th:block th:unless="${ (#dates.format(data.gong_start_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.gong_start_date, 'yyyy-MM-dd HH:mm')}"></span>
+											</th:block>
+											~
+											<th:block th:if="${ (#dates.format(data.gong_end_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.gong_end_date, 'HH:mm')}"></span>
+											</th:block>
+											<th:block th:unless="${ (#dates.format(data.gong_end_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.gong_end_date, 'yyyy-MM-dd HH:mm')}"></span>
+											</th:block>
+										</div>
+									</div>
+								</div>
+								<hr/>
+							</th:block>
+							<th:block th:if="${data.webNaverInfo.daet_enable_yn}">
+								<div th:class="${data.daet_result_state}+' result'">
+									<h4 class="small font-weight-bold">댓글상태 :
+										<span th:if="${data.daet_state == 'PROCEEDING' }" th:text="진행중"></span>
+										<span th:if="${data.daet_state == 'COMPLETE' }" th:text="완료"></span>
+										<span th:if="${data.daet_state == '' }" th:text=""></span>
+									</h4>
+									<div class="row">
+										<div class="col-lg-6">
+											<span th:text="${data.daet_max_count}"></span>건중 <span th:text="${data.daet_success_count}"></span>건 완료
+										</div>
+										
+										<div class="col-lg-6" style="text-align: right;">
+											<th:block th:if="${ (#dates.format(data.daet_start_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.daet_start_date, 'HH:mm')}"></span>
+											</th:block>
+											<th:block th:unless="${ (#dates.format(data.daet_start_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.daet_start_date, 'yyyy-MM-dd HH:mm')}"></span>
+											</th:block>
+											~
+											<th:block th:if="${ (#dates.format(data.daet_end_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.daet_end_date, 'HH:mm')}"></span>
+											</th:block>
+											<th:block th:unless="${ (#dates.format(data.daet_end_date, 'yyyy-MM-dd')) == day}">
+												<span th:text="${#dates.format(data.daet_end_date, 'yyyy-MM-dd HH:mm')}"></span>
+											</th:block>
+										</div>
+									</div>
+								</div>
+								<hr/>
+							</th:block>
+							<th:block th:if="${data.jr_idx !=null && data.try_count>0}">
+								<a th:href="@{/admin/jobresult/reset/}+${data.jr_idx}+'/'+${day}+'/'+${page}+'?'+${params}" class="btn btn-primary btn-user btn-block btn-id-fix">초기화</a>
+							</th:block>
+							
+							<th:block th:if="${data.jr_idx}">
+								<a th:href="@{/admin/jobresult/count_reset/}+${data.jr_idx}+'/'+${data.webNaverInfo.ni_idx}+'/'+${day}+'/'+${page}+'?'+${params}" class="btn btn-primary btn-user btn-block btn-id-fix">카운트초기화</a>
+								
+									
+								
+								<form th:action="@{/admin/jobresult/update_count/}+${day}+'/'+${page}" method="post" style="margin-top: 15px;">
+									<input type="hidden" name="jr_idx" th:value="${data.jr_idx}" />
+									<input type="hidden" name="params" th:value="${params}" />
+									<div class="table-responsive">
+						                <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+						                	<thead>
+						                		<tr>
+						                			<th>서이추</th>
+						                			<th>공감</th>
+						                			<th>댓글</th>
+						                			<th>&nbsp;</th>
+						                		</tr>
+						                	</thead>
+						                	<tbody>
+						                		<tr>
+						                			<td><input type="number" name="seo_success_count" th:value="${data.seo_success_count}" class="form-control"/></td>
+						                			<td><input type="number" name="gong_success_count" th:value="${data.gong_success_count}" class="form-control"/></td>
+						                			<td><input type="number" name="daet_success_count" th:value="${data.daet_success_count}" class="form-control"/></td>
+						                			<td><button type="submit" class="btn btn-primary btn-user btn-block">수정</button></td>
+						                		</tr>
+						                	</tbody>
+						               	</table>
+						            </div>
+								</form>
+							</th:block>
+							<a th:href="@{/admin/job_log/list/1}+'?member_id='+${data.webNaverInfo.webMember.member_id}+'&display_name='+${data.webNaverInfo.webMember.display_name}+'&naver_id='+${data.webNaverInfo.naver_id}+'&from='+${day}+'&to='+${day}" class="btn btn-primary btn-user btn-block btn-id-fix">오늘로그</a>
+						</div>
+					</div>
+				</div>
+			</th:block>
+		</div>
+		
+		
+		<th:block th:replace="inc/pagination_mybatis :: pagination (href='/admin/jobresult/list/'+${day},paging=${paging}, params=${params})"></th:block>
+		
+	</div>
+
+
+
+	<script type="text/javascript" layout:fragment="contents-script">
+		$(function() {
+			$(document).on("click","#search-btn",function(){
+				var day = $("[name='day']").val();
+				day = $.trim(day);
+				var naver_id = $("[name='naver_id']").val();
+				naver_id = $.trim(naver_id);
+				var member_id = $("[name='member_id']").val();
+				member_id = $.trim(member_id);
+				var email = $("[name='email']").val();
+				email = $.trim(email);
+				var display_name = $("[name='display_name']").val();
+				display_name = $.trim(display_name);
+				
+				var url = "/admin/jobresult/list/"+day+"/1?naver_id="+naver_id+"&member_id="+member_id+"&email="+email+"&display_name="+display_name;
+				//alert(url);
+				location.href=url;
+				return false;
+			})
+		})
+	</script>
+</body>
